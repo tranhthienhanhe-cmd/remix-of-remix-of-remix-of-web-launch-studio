@@ -18,6 +18,8 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("password"), o: z.string().max(200), n: z.string().min(8).max(200) }),
   z.object({
     action: z.literal("save"),
+    // A save sent while the page is closing (sendBeacon) cannot set headers, so the session token may ride in the body.
+    tk: z.string().regex(/^[a-f0-9]{1,64}$/).optional(),
     diff: z.object({
       keys: z.record(z.string(), z.any()).optional(),
       ocs: z.object({ up: z.array(z.record(z.string(), z.any())).optional(), del: z.array(z.string()).optional() }).optional(),
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/api/site")({
         const parsed = Body.safeParse(JSON.parse(raw));
         if (!parsed.success) return fail("Yêu cầu không hợp lệ");
         const b = parsed.data;
-        const token = readCookie(request);
+        const token = readCookie(request) || (b.action === "save" ? b.tk : undefined);
         const s = await S.loadState();
         const reply = async (me: any, headers: Record<string, string> = {}) => {
           const st = await S.loadState();
