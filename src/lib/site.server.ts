@@ -14,7 +14,10 @@ async function db() {
 }
 export async function loadState(): Promise<Any | null> {
   const { data } = await (await db()).from("site_state").select("data").eq("id", ROW).maybeSingle();
-  return (data?.data as Any) ?? null;
+  const s = (data?.data as Any) ?? null;
+  // The founding "bqt" account is always the top admin (the page treats it so too).
+  for (const u of (s?.["users"] as Any[]) ?? []) if (u["u"] === "bqt") u["role"] = "super";
+  return s;
 }
 async function writeState(s: Any) {
   const { error } = await (await db()).from("site_state").upsert({ id: ROW, data: s, updated_at: new Date().toISOString() });

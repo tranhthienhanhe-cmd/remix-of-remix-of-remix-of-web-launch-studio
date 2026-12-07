@@ -704,8 +704,8 @@ window.NTS={me:null,base:[],t:null,busy:0,stamp:'',
  async init(){const r=NTS.take(await NTS.req({action:'init',data:DB}));return r},
  async post(o){const r=await NTS.req(o);NTS.take(r);return r},
  out(){NTS.me=null;NTS.req({action:'logout'})},
- save(){if(!NTS.me)return;clearTimeout(NTS.t);NTS.busy=1;NTS.t=setTimeout(async()=>{const r=await NTS.req({action:'save',data:DB,base:NTS.base});NTS.busy=0;if(r.ok){NTS.take(r)}else{toast(r.error||'Chưa lưu được');const g=await NTS.req();NTS.take(g);try{menu();route()}catch(e){}}},300)},
- async poll(){if(NTS.busy||document.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(document.querySelector('.dlgo,#rn,#np'))return;const r=await NTS.req();if(!r.ok||!r.data||NTS.busy)return;const old=JSON.stringify(DB);if(JSON.stringify(r.data)!==old||r.me!==NTS.me){NTS.take(r);try{applyEdits();menu();route()}catch(e){}}}};
+ seq:0,save(){if(!NTS.me)return;clearTimeout(NTS.t);NTS.busy=1;const q=++NTS.seq;NTS.t=setTimeout(async()=>{const r=await NTS.req({action:'save',data:DB,base:NTS.base});if(q!==NTS.seq)return;NTS.busy=0;if(r.ok){NTS.take(r)}else{toast(r.error||'Chưa lưu được');const g=await NTS.req();NTS.take(g);try{menu();route()}catch(e){}}},300)},
+ async poll(){if(NTS.busy||document.hidden)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.body.classList.contains('editing'))return;if(document.querySelector('.dlgo,#rn,#np'))return;const r=await NTS.req();if(!r.ok||!r.data||NTS.busy)return;const old=JSON.stringify(DB);if(JSON.stringify(r.data)!==old||r.me!==NTS.me){NTS.take(r);try{applyEdits();menu();route()}catch(e){}}}};
 setInterval(()=>NTS.poll(),30000);
 </script><script>const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
