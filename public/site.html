@@ -809,7 +809,7 @@ window.NTS={me:null,t:null,busy:0,snap:null,seq:0,flushP:null,
  async load(){const r=await NTS.req();if(!r.ok){setTimeout(()=>toast(r.error||'Lỗi tải dữ liệu'),500);return null}NTS.me=r.me;NTS.snap=NTS.mk(r.data);return r.data},
  async init(){return NTS.take(await NTS.req({action:'init',data:DB}))},
  async post(o){const r=await NTS.req(o);NTS.take(r);return r},
- out(){NTS.me=null;NTS.req({action:'logout'})},
+ out(){NTS.me=null;document.querySelector('#cal-h')?.remove();NTS.req({action:'logout'})},
  save(){if(!NTS.me)return;clearTimeout(NTS.t);NTS.busy=1;NTS.flushP=new Promise(res=>{NTS.t=setTimeout(async()=>{const q=++NTS.seq,d=NTS.diff();if(!d){if(q===NTS.seq)NTS.busy=0;return res()}NTS.snapNow();const r=await NTS.req({action:'save',diff:d});if(q!==NTS.seq)return res();NTS.busy=0;if(r.ok){NTS.take(r)}else{toast(r.error||'Chưa lưu được');const g=await NTS.req();NTS.take(g);try{applyEdits();menu();route()}catch(e){}}res()},300)})},
  flush(){return NTS.flushP||Promise.resolve()},
  async poll(){if(NTS.busy||document.hidden)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.body.classList.contains('editing'))return;if(document.querySelector('.dlgo,#rn,#np'))return;const q0=NTS.seq;const r=await NTS.req();if(!r.ok||!r.data||NTS.busy||q0!==NTS.seq)return;if(JSON.stringify(r.data)!==JSON.stringify(DB)||r.me!==NTS.me){NTS.take(r);try{applyEdits();menu();route()}catch(e){}}}};
@@ -845,6 +845,8 @@ const ttlB=o=>{const t=ofc(o);if(!t)return'';const w=o.classId==='NS'?'Nhân s�
 const offH=C=>'<div class="offs">'+OFF.map(([k,l])=>{const o=DB.ocs.find(x=>x.id===(C.off||{})[k]&&x.status==='approved');return o?`<a class="of" href="#wall-${esc(o.id)}">${sqi(o)}<div><small>${l}</small><b>${esc(o.name)}</b></div></a>`:`<div class="of em"><span class="sqi" style="background-color:var(--lav2)">?</span><div><small>${l}</small><b>Chưa bổ nhiệm</b></div></div>`}).join('')+'</div>';
 const lab=(s,f)=>typeof s==='string'?(nsx(s)?nsx(s)[1]:'Nhân sự'):s>0?(f?'Học sinh':'số '+s):s===0?(f?'Giáo viên chủ nhiệm':'GVCN'):(f?'Giáo viên phó chủ nhiệm':'Phó CN');
 const me=()=>DB&&DB.users.find(u=>u.u===NTS.me&&!u.locked),isA=()=>['admin','super'].includes(me()?.role),isS=()=>me()?.role==='super',can=p=>isS()||(isA()&&(me().perms||PERMS.map(x=>x[0])).includes(p));
+// Visibility only; user comes from the server-confirmed NTS session. Writes remain server-authorized.
+function canViewSeasonCalendar(user){return Boolean(user&&!user.locked&&['admin','super'].includes(user.role))}
 const taken=(c,s)=>DB.ocs.find(o=>o.classId===c&&o.slot===s&&o.status!=='rejected');
 const own=u=>DB.ocs.filter(o=>o.owner===u&&o.status!=='rejected');
 let RAV='',DR={};
@@ -995,7 +997,7 @@ function calM(y,m,o,e,pick){const lead=(new Date(y,m,1).getDay()+6)%7,dim=new Da
 function calBox(st,o,e,pick,w){const y=st.y,m=st.m,y2=m===11?y+1:y,m2=(m+1)%12;
  return`<div class="cal"><div class="cal-h"><button type="button" class="b2" data-a="cm" data-w="${w}" data-d="-1" aria-label="Tháng trước">${IC.chl}</button><span>${MN[m]} ${y}${'' }</span><button type="button" class="b2" data-a="cm" data-w="${w}" data-d="1" aria-label="Tháng sau">${IC.chr}</button></div><div class="cal-ms">${calM(y,m,o,e,pick)}${calM(y2,m2,o,e,pick)}</div><div class="cal-lg"><span><i class="lg st"></i>Khai trường</span><span><i class="lg en"></i>Kết thúc</span><span><i class="lg in"></i>Trong mùa</span><span><i class="lg td"></i>Hôm nay</span></div></div>`}
 function calInit(o,e){const t=new Date(),ts=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate()),ref=dOK(o)&&ts<o?o:dOK(e)&&ts>e?e:dOK(o)?(ts>=o?ts:o):ts;return{y:+ref.slice(0,4),m:+ref.slice(5,7)-1,k:(o||'')+'|'+(e||'')}}
-function calH(){const D=(DB&&DB.pub)||{},o=dOK(D.open)?D.open:'',e=dOK(D.end)?D.end:'',k=o+'|'+e;if(!CH||CH.k!==k)CH=calInit(o,e);
+function calH(){if(!canViewSeasonCalendar(me()))return '';const D=(DB&&DB.pub)||{},o=dOK(D.open)?D.open:'',e=dOK(D.end)?D.end:'',k=o+'|'+e;if(!CH||CH.k!==k)CH=calInit(o,e);
  const sum=o&&e?`Từ ${dF(o)} đến ${dF(e)} · tổng cộng ${dN(o,e)} ngày`:o?`Khai trường ${dF(o)} (${dW(o)}) · ngày kết thúc sắp công bố`:'Lịch hoạt động sẽ được cập nhật khi Ban Quản Trị chốt ngày';
  return`<div class="calw" id="cal-h">${calBox(CH,o,e,false,'h')}<p class="cal-s">${esc(sum)}</p></div>`}
 function calA(){const D=(DB&&DB.dates)||{};return`<div id="cal-a">${calAin(D.open||'',D.end||'')}</div>`}
