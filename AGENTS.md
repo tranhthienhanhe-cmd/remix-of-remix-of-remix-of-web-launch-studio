@@ -34,3 +34,4 @@ use the editor.
 - Writes go through mutate() (optimistic updated_at check + retry) so concurrent saves never overwrite each other.
 - The admin edit history (audit) is written only by the server and returned only to the super account.
 - public/site.html talks to the server only through the window.NTS bridge script; keep new persistence going through NTS.save/NTS.post.
+- Keep shared spacing and content-width settings in the final CSS layout tokens in public/site.html, with OC detail overrides scoped to #pg-wall; why: compact layouts should stay consistent without changing map or permission behavior.
