@@ -2,9 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const COOKIE = "nt_sess";
-const readCookie = (r: Request) => r.headers.get("cookie")?.match(/(?:^|;\s*)nt_sess=([a-f0-9]+)/)?.[1];
+// The preview runs in a cross-site iframe where cookies can be blocked, so the token also travels in a header.
+const readCookie = (r: Request) =>
+  r.headers.get("x-nt-token")?.match(/^[a-f0-9]+$/)?.[0] ||
+  r.headers.get("cookie")?.match(/(?:^|;\s*)nt_sess=([a-f0-9]+)/)?.[1];
 const setCookie = (t: string | null) =>
-  `${COOKIE}=${t ?? ""}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${t ? 2592000 : 0}`;
+  `${COOKIE}=${t ?? ""}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=${t ? 2592000 : 0}`;
 const fail = (error: string, status = 400) => Response.json({ ok: false, error }, { status });
 
 const Body = z.discriminatedUnion("action", [
@@ -36,7 +39,7 @@ export const Route = createFileRoute("/api/site")({
         let s = await S.loadState();
         const reply = async (me: any, headers: Record<string, string> = {}) => {
           const st = await S.loadState();
-          return Response.json({ ok: true, data: st && S.sanitize(st, me), me: me?.u ?? null }, { headers });
+          return Response.json({ ok: true, data: st && S.sanitize(st, me), me: me?.u ?? null, token: headers["x-nt-token"] }, { headers });
         };
 
         if (b.action === "init") {
@@ -51,7 +54,7 @@ export const Route = createFileRoute("/api/site")({
           const u = (s["users"] as any[]).find((x) => x.u === b.u.toLowerCase());
           if (!u || u.locked || (await S.sha(u.salt, b.p)) !== u.h) return fail("Sai thông tin hoặc tài khoản bị khóa", 401);
           const t = await S.newSession(u.u);
-          return reply(u, { "Set-Cookie": setCookie(t) });
+          return reply(u, { "Set-Cookie": setCookie(t), "x-nt-token": t });
         }
         if (b.action === "logout") {
           await S.endSession(token);
@@ -68,7 +71,8 @@ export const Route = createFileRoute("/api/site")({
           });
           await S.writeState(s);
           const me = s["users"].find((x: any) => x.u === u);
-          return reply(me, { "Set-Cookie": setCookie(await S.newSession(u)) });
+          const t = await S.newSession(u);
+          return reply(me, { "Set-Cookie": setCookie(t), "x-nt-token": t });
         }
         const me: any = await S.sessionUser(token, s);
         if (!me) return fail("Bạn cần đăng nhập lại", 401);

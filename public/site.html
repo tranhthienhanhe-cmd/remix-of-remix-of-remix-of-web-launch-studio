@@ -698,7 +698,7 @@ footer p{font-size:15px;line-height:1.6}
 </div></div><script>
 // Online storage bridge: shared data lives on the server (/api/site).
 window.NTS={me:null,base:[],t:null,busy:0,stamp:'',
- async req(o){try{const r=await fetch('/api/site',o?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'});return await r.json()}catch(e){return{ok:false,error:'Không kết nối được máy chủ, hãy thử lại'}}},
+ async req(o){try{let tk='';try{tk=localStorage.getItem('nt_tk')||''}catch(e){}const h={'x-nt-token':tk};if(o)h['content-type']='application/json';const r=await fetch('/api/site',o?{method:'POST',headers:h,body:JSON.stringify(o),credentials:'same-origin'}:{headers:h,credentials:'same-origin',cache:'no-store'});const j=await r.json();try{if(j.token)localStorage.setItem('nt_tk',j.token);if(o&&o.action==='logout')localStorage.removeItem('nt_tk')}catch(e){}return j}catch(e){return{ok:false,error:'Không kết nối được máy chủ, hãy thử lại'}}},
  take(r){if(r&&r.ok&&r.data){DB=r.data;NTS.me=r.me;NTS.base=(DB.ocs||[]).map(o=>o.id);NTS.stamp=JSON.stringify(DB).length+'|'+(DB.ocs||[]).length}return r},
  async load(){const r=await NTS.req();if(!r.ok){toast&&setTimeout(()=>toast(r.error||'Lỗi tải dữ liệu'),500);return null}NTS.me=r.me;if(r.data){NTS.base=(r.data.ocs||[]).map(o=>o.id)}return r.data},
  async init(){const r=NTS.take(await NTS.req({action:'init',data:DB}));return r},
