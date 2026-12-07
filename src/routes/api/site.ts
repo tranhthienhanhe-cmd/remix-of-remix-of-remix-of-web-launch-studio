@@ -16,7 +16,15 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("logout") }),
   z.object({ action: z.literal("signup"), u: z.string(), n: z.string().min(1).max(60), p: z.string().min(8).max(200) }),
   z.object({ action: z.literal("password"), o: z.string().max(200), n: z.string().min(8).max(200) }),
-  z.object({ action: z.literal("save"), data: z.record(z.string(), z.any()), base: z.array(z.string()) }),
+  z.object({
+    action: z.literal("save"),
+    diff: z.object({
+      keys: z.record(z.string(), z.any()).optional(),
+      ocs: z.object({ up: z.array(z.record(z.string(), z.any())).optional(), del: z.array(z.string()).optional() }).optional(),
+      classes: z.object({ up: z.array(z.record(z.string(), z.any())).optional(), del: z.array(z.string()).optional() }).optional(),
+      users: z.object({ up: z.array(z.record(z.string(), z.any())).optional(), del: z.array(z.string()).optional() }).optional(),
+    }),
+  }),
 ]);
 
 export const Route = createFileRoute("/api/site")({
@@ -36,7 +44,7 @@ export const Route = createFileRoute("/api/site")({
         if (!parsed.success) return fail("Yêu cầu không hợp lệ");
         const b = parsed.data;
         const token = readCookie(request);
-        let s = await S.loadState();
+        const s = await S.loadState();
         const reply = async (me: any, headers: Record<string, string> = {}) => {
           const st = await S.loadState();
           return Response.json({ ok: true, data: st && S.sanitize(st, me), me: me?.u ?? null, token: headers["x-nt-token"] }, { headers });
@@ -54,6 +62,9 @@ export const Route = createFileRoute("/api/site")({
           const u = (s["users"] as any[]).find((x) => x.u === b.u.toLowerCase());
           if (!u || u.locked || (await S.sha(u.salt, b.p)) !== u.h) return fail("Sai thông tin hoặc tài khoản bị khóa", 401);
           const t = await S.newSession(u.u);
+          if (u.role === "admin" || u.role === "super") {
+            await S.mutate((st) => S.addAudit(st, u, [{ act: "Đăng nhập", d: "" }]));
+          }
           return reply(u, { "Set-Cookie": setCookie(t), "x-nt-token": t });
         }
         if (b.action === "logout") {
@@ -65,12 +76,18 @@ export const Route = createFileRoute("/api/site")({
           if (!/^[a-z0-9_]{3,20}$/.test(u)) return fail("Tên đăng nhập 3–20 ký tự a-z, 0-9, _");
           if ((s["users"] as any[]).some((x) => x.u === u)) return fail("Tên đăng nhập đã tồn tại");
           const salt = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
-          s["users"].push({
-            u, name: b.n.trim(), salt, h: await S.sha(salt, b.p), role: "player",
+          const h = await S.sha(salt, b.p);
+          const row = {
+            u, name: b.n.trim(), salt, h, role: "player",
             notifs: [{ id: salt, t: "Chào mừng đến Nhất Trung", b: "Tài khoản đã tạo xong và bạn đã được đăng nhập. Hãy chọn lớp ở trang Lớp học để đăng ký OC.", d: new Date().toLocaleString("vi-VN"), r: 0 }],
+          };
+          const { out: taken } = await S.mutate((st) => {
+            if ((st["users"] as any[]).some((x) => x.u === u)) return true;
+            st["users"].push(row);
+            return false;
           });
-          await S.writeState(s);
-          const me = s["users"].find((x: any) => x.u === u);
+          if (taken) return fail("Tên đăng nhập đã tồn tại");
+          const me = row;
           const t = await S.newSession(u);
           return reply(me, { "Set-Cookie": setCookie(t), "x-nt-token": t });
         }
@@ -78,18 +95,26 @@ export const Route = createFileRoute("/api/site")({
         if (!me) return fail("Bạn cần đăng nhập lại", 401);
         if (b.action === "password") {
           if ((await S.sha(me.salt, b.o)) !== me.h) return fail("Mật khẩu hiện tại chưa đúng");
-          me.salt = crypto.randomUUID().replace(/-/g, "");
-          me.h = await S.sha(me.salt, b.n);
-          await S.writeState(s);
+          const salt = crypto.randomUUID().replace(/-/g, "");
+          const h = await S.sha(salt, b.n);
+          await S.mutate((st) => {
+            const u = (st["users"] as any[]).find((x) => x.u === me.u);
+            if (u) { u.salt = salt; u.h = h; }
+          });
           return reply(me);
         }
         try {
-          s = S.merge(s, b.data, me, b.base);
+          await S.mutate((st) => {
+            const fresh = (st["users"] as any[]).find((x) => x.u === me.u) ?? me;
+            const next = S.applyDiff(st, b.diff as any, fresh);
+            for (const k of Object.keys(st)) delete st[k];
+            Object.assign(st, next);
+          });
         } catch (e) {
           if (e instanceof S.Conflict) return fail(e.message, 409);
+          if (e instanceof S.Forbidden) return fail(e.message, 403);
           throw e;
         }
-        await S.writeState(s);
         return reply(me);
       },
     },

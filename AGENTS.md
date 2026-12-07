@@ -30,5 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 - The site content lives as a self-contained HTML file in public/site.html, shown full-screen by the / route; edit that file to change content.
 - Shared site data is one JSON document in public.site_state (id=1), read/written only by /api/site (src/routes/api/site.ts) with the service client; why: the static app was built around a single DB object.
-- /api/site guards every save in src/lib/site.server.ts (merge): players change only their own OCs (always pending), only super changes roles; password hashes never leave the server. Sessions are httpOnly cookies backed by public.site_sessions.
+- Saves send only what changed (NTS diff vs. last server snapshot); src/lib/site.server.ts applyDiff checks each change against the caller's role and admin permissions (PERMS) and rejects the whole save if any part is not allowed; why: the client is untrusted.
+- Writes go through mutate() (optimistic updated_at check + retry) so concurrent saves never overwrite each other.
+- The admin edit history (audit) is written only by the server and returned only to the super account.
 - public/site.html talks to the server only through the window.NTS bridge script; keep new persistence going through NTS.save/NTS.post.
