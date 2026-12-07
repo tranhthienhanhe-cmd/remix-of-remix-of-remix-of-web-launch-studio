@@ -851,7 +851,7 @@ window.NTS={me:null,t:null,busy:0,snap:null,seq:0,flushP:null,
  async poll(){if(NTS.busy||document.hidden)return;const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.body.classList.contains('editing'))return;if(document.querySelector('.dlgo,#rn,#np'))return;const q0=NTS.seq;const r=await NTS.req();if(!r.ok||!r.data||NTS.busy||q0!==NTS.seq)return;if(JSON.stringify(r.data)!==JSON.stringify(DB)||r.me!==NTS.me){NTS.take(r);try{applyEdits();menu();route()}catch(e){}}}};
 setInterval(()=>NTS.poll(),30000);
 
-addEventListener('pagehide',()=>NTS.bye());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')NTS.bye()});addEventListener('beforeunload',e=>{if(NTS.me&&NTS.busy&&!NTS.pend){e.preventDefault();e.returnValue=''}});
+addEventListener('pagehide',()=>NTS.bye());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')NTS.bye()});addEventListener('beforeunload',e=>{if(!NTS.me||!NTS.busy)return;let big=false;if(NTS.pend){try{const d=NTS.diff();big=!!d&&JSON.stringify(d).length>=60000}catch(x){}}if(!NTS.pend||big){e.preventDefault();e.returnValue=''}});
 </script><script>const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='nt_site_v1',TH=['#8f94e0','#a9c3ea','#8f7fc0','#e6a8c8','#f0c987','#9fd3b5'],ST={pending:'Đang chọn',approved:'Đã duyệt',rejected:'Bị từ chối'};
