@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiSiteRouteImport } from './routes/api/site'
+import { Route as ApiImgNameRouteImport } from './routes/api/img.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const ApiSiteRoute = ApiSiteRouteImport.update({
   path: '/api/site',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiImgNameRoute = ApiImgNameRouteImport.update({
+  id: '/api/img/$name',
+  path: '/api/img/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/site': typeof ApiSiteRoute
+  '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/site': typeof ApiSiteRoute
+  '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/site': typeof ApiSiteRoute
+  '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/site'
+  fullPaths: '/' | '/api/site' | '/api/img/$name'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/site'
-  id: '__root__' | '/' | '/api/site'
+  to: '/' | '/api/site' | '/api/img/$name'
+  id: '__root__' | '/' | '/api/site' | '/api/img/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiSiteRoute: typeof ApiSiteRoute
+  ApiImgNameRoute: typeof ApiImgNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSiteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/img/$name': {
+      id: '/api/img/$name'
+      path: '/api/img/$name'
+      fullPath: '/api/img/$name'
+      preLoaderRoute: typeof ApiImgNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiSiteRoute: ApiSiteRoute,
+  ApiImgNameRoute: ApiImgNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

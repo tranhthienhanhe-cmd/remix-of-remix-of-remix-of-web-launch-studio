@@ -37,3 +37,4 @@ use the editor.
 - Keep shared spacing and content-width settings in the final CSS layout tokens in public/site.html, with OC detail overrides scoped to #pg-wall; why: compact layouts should stay consistent without changing map or permission behavior.
 - Card corner sizes come from the --r-panel / --r-card / --r-ctl tokens in the final CSS block of public/site.html; why: one radius scale keeps every tab visually consistent.
 - Video, audio and photos used by public/site.html are CDN assets referenced by URL (pointers in src/assets/media/*.asset.json), never inlined as base64; why: inline media made the page file several MB and stalled first load.
+- Pictures uploaded on the site are stored as files in the private `site-images` bucket and served by /api/img/$name; /api/site swaps embedded data-URI pictures for those links before saving (src/lib/site-images.server.ts); why: pictures inside the shared JSON made every load and poll download all of them.

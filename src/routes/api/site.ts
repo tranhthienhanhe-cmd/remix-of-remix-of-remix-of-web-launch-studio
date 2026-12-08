@@ -54,7 +54,8 @@ export const Route = createFileRoute("/api/site")({
 
         if (b.action === "init") {
           if (s) return reply(await S.sessionUser(token, s));
-          const d = b.data;
+          const I = await import("@/lib/site-images.server");
+          const d = await I.externalizeImages(b.data, I.putImage);
           d["users"] = (d["users"] ?? []).filter((u: any) => u.u === "bqt");
           await S.writeState(d);
           return reply(null);
@@ -105,16 +106,20 @@ export const Route = createFileRoute("/api/site")({
           });
           return reply(me);
         }
+        const I = await import("@/lib/site-images.server");
         try {
+          // Pictures in the change are stored as files first; the shared data keeps only their links.
+          const diff = await I.externalizeImages(b.diff, I.putImage);
           await S.mutate((st) => {
             const fresh = (st["users"] as any[]).find((x) => x.u === me.u) ?? me;
-            const next = S.applyDiff(st, b.diff as any, fresh);
+            const next = S.applyDiff(st, diff as any, fresh);
             for (const k of Object.keys(st)) delete st[k];
             Object.assign(st, next);
           });
         } catch (e) {
           if (e instanceof S.Conflict) return fail(e.message, 409);
           if (e instanceof S.Forbidden) return fail(e.message, 403);
+          if (e instanceof I.ImageError) return fail(e.message, 400);
           throw e;
         }
         return reply(me);
