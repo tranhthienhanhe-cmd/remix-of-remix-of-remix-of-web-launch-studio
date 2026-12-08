@@ -15,6 +15,9 @@ export const Route = createFileRoute("/api/img/$name")({
             "Content-Type": I.IMG_TYPE[m[1] ?? ""] ?? "image/jpeg",
             "Cache-Control": "public, max-age=31536000, immutable",
             "X-Content-Type-Options": "nosniff",
+            // Shown by copies of the page hosted on other domains too.
+            "Access-Control-Allow-Origin": "*",
+            "Cross-Origin-Resource-Policy": "cross-origin",
           },
         });
       },
