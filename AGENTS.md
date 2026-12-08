@@ -36,3 +36,4 @@ use the editor.
 - public/site.html talks to the server only through the window.NTS bridge script; keep new persistence going through NTS.save/NTS.post.
 - Keep shared spacing and content-width settings in the final CSS layout tokens in public/site.html, with OC detail overrides scoped to #pg-wall; why: compact layouts should stay consistent without changing map or permission behavior.
 - Card corner sizes come from the --r-panel / --r-card / --r-ctl tokens in the final CSS block of public/site.html; why: one radius scale keeps every tab visually consistent.
+- Video and audio used by public/site.html are CDN assets referenced by URL (pointers in src/assets/media/*.asset.json), never inlined as base64; why: inline media made the page file several MB and stalled first load.
