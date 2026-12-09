@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiSiteRouteImport } from './routes/api/site'
 import { Route as ApiImgNameRouteImport } from './routes/api/img.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSiteRoute = ApiSiteRouteImport.update({
@@ -31,30 +37,34 @@ const ApiImgNameRoute = ApiImgNameRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/site': typeof ApiSiteRoute
   '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/site': typeof ApiSiteRoute
   '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/site': typeof ApiSiteRoute
   '/api/img/$name': typeof ApiImgNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/site' | '/api/img/$name'
+  fullPaths: '/' | '/sitemap.xml' | '/api/site' | '/api/img/$name'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/site' | '/api/img/$name'
-  id: '__root__' | '/' | '/api/site' | '/api/img/$name'
+  to: '/' | '/sitemap.xml' | '/api/site' | '/api/img/$name'
+  id: '__root__' | '/' | '/sitemap.xml' | '/api/site' | '/api/img/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiSiteRoute: typeof ApiSiteRoute
   ApiImgNameRoute: typeof ApiImgNameRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/site': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiSiteRoute: ApiSiteRoute,
   ApiImgNameRoute: ApiImgNameRoute,
 }

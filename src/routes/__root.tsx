@@ -88,7 +88,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Trang thông tin Trường Tư Thục Nhất Trung" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      
+      { property: "og:site_name", content: "Trường Tư Thục Nhất Trung" },
+      { property: "og:locale", content: "vi_VN" },
+      { name: "theme-color", content: "#8f94e0" },
     ],
     links: [
       {
@@ -107,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="vi">
       <head>
         <HeadContent />
       </head>

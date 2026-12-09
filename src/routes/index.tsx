@@ -8,14 +8,34 @@ const getOrigin = createServerFn({ method: "GET" }).handler(async () => {
   return u.hostname === "localhost" ? u.origin : `https://${u.host}`;
 });
 
-const TITLE = "Trường Tư Thục Nhất Trung";
+const NAME = "Trường Tư Thục Nhất Trung";
+const TITLE = "Trường Tư Thục Nhất Trung – Đăng ký OC & Bảng xếp hạng";
 const DESC = "Trang thông tin Trường Tư Thục Nhất Trung – nội quy, lớp học, đăng ký OC và bảng xếp hạng.";
 
 export const Route = createFileRoute("/")({
   loader: async () => ({ origin: await getOrigin() }),
   head: ({ loaderData }) => {
-    const img = loaderData ? `${loaderData.origin}/og-cover.jpg` : undefined;
+    const origin = loaderData?.origin;
+    const img = origin ? `${origin}/og-cover.jpg` : undefined;
     return {
+      // Canonical and structured data use the host the page was requested on, so each deployment points at itself.
+      links: origin ? [{ rel: "canonical", href: `${origin}/` }] : [],
+      scripts: origin
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: NAME,
+                url: `${origin}/`,
+                description: DESC,
+                inLanguage: "vi",
+                ...(img ? { image: img } : {}),
+              }),
+            },
+          ]
+        : [],
       meta: [
         { title: TITLE },
         { name: "description", content: DESC },
@@ -23,11 +43,13 @@ export const Route = createFileRoute("/")({
         { property: "og:description", content: DESC },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
+        ...(origin ? [{ property: "og:url", content: `${origin}/` }] : []),
         ...(img
           ? [
               { property: "og:image", content: img },
               { property: "og:image:width", content: "1200" },
               { property: "og:image:height", content: "630" },
+              { property: "og:image:alt", content: NAME },
               { name: "twitter:image", content: img },
             ]
           : []),
@@ -40,10 +62,15 @@ export const Route = createFileRoute("/")({
 // The site is a self-contained HTML file served from public/site.html.
 function Index() {
   return (
-    <iframe
-      src="/site.html"
-      title="Trường Tư Thục Nhất Trung"
-      className="fixed inset-0 h-full w-full border-0"
-    />
+    <>
+      {/* The visible page is the frame below; this heading names the page for screen readers and search engines. */}
+      <h1 className="sr-only">{NAME}</h1>
+      <p className="sr-only">{DESC}</p>
+      <iframe
+        src="/site.html"
+        title={NAME}
+        className="fixed inset-0 h-full w-full border-0"
+      />
+    </>
   );
 }
