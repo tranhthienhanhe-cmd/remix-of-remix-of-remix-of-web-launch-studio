@@ -168,6 +168,9 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
     // content (everything except the managed fields)
     const managed = ["status", "pts", "owner", "classId", "slot", "id"];
     const content = Object.keys({ ...s, ...c }).filter((k) => !managed.includes(k) && !eq(s[k], c[k]));
+    // The script (bio) is frozen for its owner once the OC is approved; only content admins can still change it.
+    if (own && s["status"] === "approved" && content.includes("bio") && !has("nd"))
+      throw new Forbidden("Kịch bản đã được duyệt nên không thể chỉnh sửa nữa.");
     if (content.length && (own || need("nd"))) {
       for (const k of content) o[k] = c[k];
       if (!own) L("Sửa wall OC", short(s["name"]));

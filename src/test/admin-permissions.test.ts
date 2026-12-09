@@ -32,6 +32,15 @@ describe("admin permissions", () => {
     expect(() => applyDiff(s, { ocs: { up: [{ ...s.ocs[0], status: "approved" }] } }, user(s, "hs"))).toThrow(Forbidden);
   });
 
+  it("a player can edit their OC script only until the OC is approved", () => {
+    const s = base();
+    const n = applyDiff(s, { ocs: { up: [{ ...s.ocs[0], bio: "mới" }] } }, user(s, "hs"));
+    expect(n["ocs"][0].bio).toBe("mới");
+    const ok = { ...s, ocs: [{ ...s.ocs[0], status: "approved" }] };
+    expect(() => applyDiff(ok, { ocs: { up: [{ ...ok.ocs[0], bio: "mới" }] } }, user(ok, "hs"))).toThrow(Forbidden);
+    expect(applyDiff(ok, { ocs: { up: [{ ...ok.ocs[0], quote: "q" }] } }, user(ok, "hs"))["ocs"][0].quote).toBe("q");
+  });
+
   it("a player cannot edit page content", () => {
     const s = base();
     expect(() => applyDiff(s, { keys: { edits: { "home.0": "x" } } }, user(s, "hs"))).toThrow(Forbidden);
