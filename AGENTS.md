@@ -44,3 +44,5 @@ use the editor.
 - An OC's script (`bio`, labelled "Kịch bản") is editable by its owner only while the OC is not approved; applyDiff rejects the change afterwards and only admins with the content permission may still edit it; why: an approved script is the version the admins signed off.
 - Quests live in `nv` of the shared JSON and change only through the `quest` action of /api/site (applyQuest in src/lib/site.server.ts), never through NTS.save diffs; why: claiming a slot must be atomic and checked against the caller on the server.
 - Below 1025px the menu in public/site.html is collapsed behind the #mt button (`.sin.open` shows it as a grid); why: 13 tabs no longer fit a scroll row.
+
+- Login uses a native form and password autocomplete hints; store only the optional remembered username, never a password, and reuse the existing server session for automatic sign-in; why: browser password managers and server expiry keep credentials out of page storage.

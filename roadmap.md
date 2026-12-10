@@ -9,3 +9,8 @@
 - [x] Kiểm tra phần mở Wall OC trên điện thoại, laptop và máy tính.
 - [x] Thu gọn ô thông tin, bỏ bố cục lệch và chuẩn hóa khoảng cách dùng chung.
 - [x] Kiểm tra lại các tab, bố cục chi tiết và lưu thay đổi.
+
+## Hoàn tất phần đăng nhập
+- [x] Ghi nhớ tên đăng nhập tùy chọn và hỗ trợ trình duyệt lưu mật khẩu, giữ phiên đăng nhập hiện có.
+- [x] Thêm nút hiện/ẩn ở các ô mật khẩu.
+- [x] Kiểm tra thao tác trên điện thoại và máy tính, chạy bài kiểm tra và lưu thay đổi.
