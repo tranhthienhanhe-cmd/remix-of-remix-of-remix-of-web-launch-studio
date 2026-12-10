@@ -780,6 +780,9 @@ summary{min-width:0;gap:10px}summary i,summary:after{flex:0 0 auto}
 .main :is(.season,.fm,.chc,.carw,.gp,.bhero,.nm-w,.ovw,.cls,.rnb,.pc){border-radius:var(--r-panel)}
 .main :is(.go,.ns-card,.crow,.agree,.nm-p,.bx-r2,.of,.ntc,.qc-post,.post,details,.cc){border-radius:var(--r-card)}
 .main :is(.sl,.srch input){border-radius:var(--r-ctl)}
+/* Slot tiles: long names wrap inside the tile instead of spilling over its edge */
+.sl{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;hyphens:auto;line-height:1.25;overflow:hidden}.sl .ob{display:block;overflow-wrap:anywhere}
+@media(max-width:560px){.sl{font-size:12.5px;padding:8px 4px}.sl b{font-size:13.5px}}
 .main .srch input{border-radius:0}
 .main :is(.fm,.season){padding:24px!important}
 .main :is(.go,.cls,.rnb) h3{font-size:20px}
