@@ -41,6 +41,20 @@ describe("admin permissions", () => {
     expect(applyDiff(ok, { ocs: { up: [{ ...ok.ocs[0], quote: "q" }] } }, user(ok, "hs"))["ocs"][0].quote).toBe("q");
   });
 
+  it("a player can edit their OC introduction even after the OC is approved", () => {
+    const s = base();
+    const ok = { ...s, ocs: [{ ...s.ocs[0], status: "approved" }] };
+    expect(applyDiff(ok, { ocs: { up: [{ ...ok.ocs[0], intro: "xin chào" }] } }, user(ok, "hs"))["ocs"][0].intro).toBe("xin chào");
+  });
+
+  it("only an admin with the class permission can reorder classes", () => {
+    const s = { ...base(), classes: [{ id: "10A2", name: "B", cap: 20 }, { id: "10A1", name: "A", cap: 20 }] };
+    const up = { classes: { up: [{ ...s.classes[0], ord: 1 }, { ...s.classes[1], ord: 0 }] } };
+    expect(() => applyDiff(s, up, user(s, "mod"))).toThrow(Forbidden);
+    expect(() => applyDiff(s, up, user(s, "hs"))).toThrow(Forbidden);
+    expect(applyDiff(s, up, user(s, "bqt"))["classes"].map((c: any) => c.id)).toEqual(["10A1", "10A2"]);
+  });
+
   it("a player cannot edit page content", () => {
     const s = base();
     expect(() => applyDiff(s, { keys: { edits: { "home.0": "x" } } }, user(s, "hs"))).toThrow(Forbidden);

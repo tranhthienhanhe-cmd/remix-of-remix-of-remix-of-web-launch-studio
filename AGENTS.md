@@ -46,3 +46,5 @@ use the editor.
 - Below 1025px the menu in public/site.html is collapsed behind the #mt button (`.sin.open` shows it as a grid); why: 13 tabs no longer fit a scroll row.
 
 - Login uses a native form and password autocomplete hints; store only the optional remembered username, never a password, and reuse the existing server session for automatic sign-in; why: browser password managers and server expiry keep credentials out of page storage.
+- Class display order is the array order of `classes`; admins move a class by setting `ord` on every class and applyDiff re-sorts the array once per save; why: saves are per-id diffs and cannot carry array order.
+- An OC has two texts: `intro` ("Giới thiệu", always editable by its owner) and `bio` ("Kịch bản", locked after approval); the scroll-reveal observer (`io`) must keep threshold 0 with a bottom rootMargin; why: tall sections never reached a ratio threshold on phones and stayed blank.

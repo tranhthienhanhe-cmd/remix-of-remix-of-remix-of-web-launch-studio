@@ -195,21 +195,27 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   }
 
   // classes
+  let reorder = false;
   for (const c of D.classes?.up ?? []) {
     const i = N["classes"].findIndex((x: Any) => x["id"] === c["id"]);
     const s: Any | undefined = N["classes"][i];
-    if (!s) { if (need("lop")) { N["classes"].push(c); L("Thêm lớp", short(c["id"])); } continue; }
+    if (!s) { if (need("lop")) { N["classes"].push(c); reorder = true; L("Thêm lớp", short(c["id"])); } continue; }
     if (eq(s, c)) continue;
     const o: Any = { ...s };
-    const rest = Object.keys({ ...s, ...c }).filter((k) => !["off", "pts", "id"].includes(k) && !eq(s[k], c[k]));
+    const rest = Object.keys({ ...s, ...c }).filter((k) => !["off", "pts", "id", "ord"].includes(k) && !eq(s[k], c[k]));
     if (rest.length && need("lop")) {
       for (const k of rest) o[k] = c[k];
       L(rest.includes("cap") ? "Đổi sĩ số lớp" : "Sửa lớp", `${s["id"]}: ${rest.map((k) => `${k} ${short(s[k])} → ${short(c[k])}`).join(", ")}`);
     }
+    // "ord" is the display position chosen by class admins; the list is re-sorted once below.
+    if (!eq(s["ord"], c["ord"]) && need("lop") && Number.isFinite(c["ord"])) { o["ord"] = c["ord"]; if (!reorder) L("Đổi thứ tự lớp"); reorder = true; }
     if (!eq(s["off"], c["off"]) && need("cv")) { o["off"] = c["off"]; L("Đổi chức vụ lớp", short(s["id"])); }
     if (!eq(s["pts"], c["pts"]) && need("diem")) { o["pts"] = c["pts"]; L("Cập nhật điểm lớp", `${s["id"]}: ${s["pts"] ?? 0} → ${c["pts"] ?? 0}`); }
     N["classes"][i] = o;
   }
+  if (reorder)
+    N["classes"] = N["classes"].map((c: Any, i: number) => ({ c, k: Number.isFinite(c["ord"]) ? c["ord"] : i, i }))
+      .sort((a: Any, b: Any) => a["k"] - b["k"] || a["i"] - b["i"]).map((x: Any) => x["c"]);
   for (const id of D.classes?.del ?? []) {
     if (!N["classes"].some((x: Any) => x["id"] === id)) continue;
     if (need("lop")) { N["classes"] = N["classes"].filter((x: Any) => x["id"] !== id); L("Xóa lớp", id); }
