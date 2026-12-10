@@ -109,6 +109,28 @@ export type Diff = {
 const eq = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const short = (v: unknown) => String(v ?? "").slice(0, 300);
 
+/**
+ * An OC that is gone or no longer approved must not keep a class office or an unfinished quest claim.
+ * Runs on the server after deletions and status changes so no caller needs extra permissions for the clean-up.
+ */
+function tidy(N: Any) {
+  const ocs = (N["ocs"] ?? []) as Any[];
+  const all = new Set(ocs.map((o) => o["id"]));
+  const live = new Set(ocs.filter((o) => o["status"] === "approved").map((o) => o["id"]));
+  N["classes"] = ((N["classes"] ?? []) as Any[]).map((c) => {
+    const off = c["off"] as Any | undefined;
+    if (!off) return c;
+    const keep = Object.fromEntries(Object.entries(off).map(([k, id]) => [k, id && !live.has(id) ? "" : id]));
+    return eq(off, keep) ? c : { ...c, off: keep };
+  });
+  if (Array.isArray(N["nv"]))
+    N["nv"] = (N["nv"] as Any[]).map((m) => {
+      const tk = (m["tk"] ?? []) as Any[];
+      const keep = tk.filter((x) => all.has(x["oc"]) && (x["st"] !== "doing" || live.has(x["oc"])));
+      return keep.length === tk.length ? m : { ...m, tk: keep };
+    });
+}
+
 /** Applies a client's changes to the server state, allowing only what the caller's role and permissions cover. */
 export function applyDiff(S: Any, D: Diff, U: Any): Any {
   const sup = U["role"] === "super";
@@ -119,6 +141,8 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   const need = (p: string) => { if (has(p)) return true; denied.add(p); return false; };
   const log: Any[] = [];
   const L = (act: string, d: unknown = "") => { if (adm) log.push({ act, d }); };
+  let dirty = false; // an OC was removed or lost its approval: offices and quest claims need a clean-up
+  const goneUsers: string[] = (D.users?.del ?? []).filter((u) => u !== U["u"]);
 
   const N: Any = { ...S, ocs: [...(S["ocs"] ?? [])], classes: [...(S["classes"] ?? [])], users: [...(S["users"] ?? [])] };
 
@@ -178,6 +202,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
     if (!eq(s["status"], c["status"])) {
       if (own && !has("duyet") && ["pending", "rejected"].includes(c["status"])) o["status"] = c["status"];
       else if (need("duyet")) { o["status"] = c["status"]; L(OC_STATUS_ACT[c["status"]] ?? "Đổi trạng thái OC", short(s["name"])); }
+      if (o["status"] !== s["status"] && o["status"] !== "approved") dirty = true;
     }
     if (!eq(s["pts"], c["pts"]) && need("diem")) { o["pts"] = c["pts"]; L("Cập nhật điểm", `${short(s["name"])}: ${s["pts"] ?? 0} → ${c["pts"] ?? 0}`); }
     if ((!eq(s["classId"], c["classId"]) || !eq(s["slot"], c["slot"]) || !eq(s["owner"], c["owner"])) && need("duyet")) {
@@ -188,7 +213,10 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   for (const id of D.ocs?.del ?? []) {
     const s = N["ocs"].find((o: Any) => o["id"] === id);
     if (!s) continue;
+    // OCs of an account being deleted are removed together with it below, under that permission.
+    if (goneUsers.includes(s["owner"])) continue;
     if (s["owner"] === U["u"] || need("duyet")) {
+      dirty = true;
       N["ocs"] = N["ocs"].filter((o: Any) => o["id"] !== id);
       if (s["owner"] !== U["u"]) L("Xóa OC", short(s["name"]));
     }
@@ -257,8 +285,16 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   for (const u of D.users?.del ?? []) {
     const s = N["users"].find((x: Any) => x["u"] === u);
     if (!s || s["role"] === "super" || u === U["u"]) continue;
-    if (need("S")) { N["users"] = N["users"].filter((x: Any) => x["u"] !== u); L("Xóa tài khoản", `${short(s["name"])} (${u})`); }
+    // Deleting an account removes everything it holds: its OCs, their class/staff slots, walls, offices and quest claims.
+    if (s["role"] === "player" ? need("nguoi") : need("S")) {
+      const gone = (N["ocs"] as Any[]).filter((o) => o["owner"] === u);
+      N["users"] = N["users"].filter((x: Any) => x["u"] !== u);
+      N["ocs"] = (N["ocs"] as Any[]).filter((o) => o["owner"] !== u);
+      dirty = true;
+      L("Xóa tài khoản", `${short(s["name"])} (${u})` + (gone.length ? ` · xoá kèm ${gone.length} OC: ${short(gone.map((o) => o["name"]).join(", "))}` : ""));
+    }
   }
+  if (dirty) tidy(N);
 
   if (denied.size) {
     throw new Forbidden("Bạn không có quyền: " + [...denied].map((p) => PERM_LABEL[p] ?? p).join(", ") + ". Thay đổi chưa được lưu.");

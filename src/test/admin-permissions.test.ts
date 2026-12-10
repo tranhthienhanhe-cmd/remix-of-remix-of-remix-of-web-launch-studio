@@ -55,6 +55,48 @@ describe("admin permissions", () => {
     expect(applyDiff(s, up, user(s, "bqt"))["classes"].map((c: any) => c.id)).toEqual(["10A1", "10A2"]);
   });
 
+  it("deleting a player account also removes their OCs, slots, class office and quest claims", () => {
+    const s: any = {
+      ...base(),
+      users: [
+        ...base().users,
+        { u: "nguoi", name: "N", role: "admin", perms: ["nguoi"], salt: "s", h: "h" },
+        { u: "hs2", name: "H2", role: "player", salt: "s", h: "h" },
+      ],
+      ocs: [
+        { id: "o1", owner: "hs", name: "A", classId: "10A1", slot: 1, status: "approved", pts: 0 },
+        { id: "o2", owner: "bqt", name: "B", classId: "10A1", slot: 2, status: "approved", pts: 0 },
+      ],
+      classes: [{ id: "10A1", name: "Lớp 10A1", cap: 20, off: { lt: "o1", lp: "o2", bt: "" } }],
+      nv: [{ id: "q", t: "Q", tk: [{ oc: "o1", u: "hs", st: "doing" }, { oc: "o2", u: "bqt", st: "doing" }] }],
+    };
+    const del = { users: { del: ["hs"] }, ocs: { del: ["o1"] } };
+    expect(() => applyDiff(s, del, user(s, "mod"))).toThrow(Forbidden);
+    expect(() => applyDiff(s, { users: { del: ["hs2"] } }, user(s, "hs"))).toThrow(Forbidden);
+    const n = applyDiff(s, del, user(s, "nguoi"));
+    expect(n["users"].some((x: any) => x.u === "hs")).toBe(false);
+    expect(n["ocs"].map((o: any) => o.id)).toEqual(["o2"]);
+    expect(n["classes"][0].off).toEqual({ lt: "", lp: "o2", bt: "" });
+    expect(n["nv"][0].tk.map((x: any) => x.oc)).toEqual(["o2"]);
+    expect(() => applyDiff(s, { users: { del: ["mod"] } }, user(s, "nguoi"))).toThrow(Forbidden);
+  });
+
+  it("a rejected OC frees its slot, class office and unfinished quest claim", () => {
+    const s: any = {
+      ...base(),
+      users: [...base().users, { u: "hs2", name: "H2", role: "player", salt: "s", h: "h" }],
+      ocs: [{ id: "o1", owner: "hs", name: "A", classId: "10A1", slot: 1, status: "approved", pts: 0 }],
+      classes: [{ id: "10A1", name: "Lớp 10A1", cap: 20, off: { lt: "o1", lp: "", bt: "" } }],
+      nv: [{ id: "q", t: "Q", tk: [{ oc: "o1", u: "hs", st: "doing" }] }],
+    };
+    const n = applyDiff(s, { ocs: { up: [{ ...s.ocs[0], status: "rejected" }] } }, user(s, "bqt"));
+    expect(n["ocs"][0].status).toBe("rejected");
+    expect(n["classes"][0].off.lt).toBe("");
+    expect(n["nv"][0].tk).toEqual([]);
+    const again = applyDiff(n, { ocs: { up: [{ id: "o9", owner: "hs2", name: "C", classId: "10A1", slot: 1 }] } }, user(n, "hs2"));
+    expect(again["ocs"].find((o: any) => o.id === "o9").status).toBe("pending");
+  });
+
   it("a player cannot edit page content", () => {
     const s = base();
     expect(() => applyDiff(s, { keys: { edits: { "home.0": "x" } } }, user(s, "hs"))).toThrow(Forbidden);
