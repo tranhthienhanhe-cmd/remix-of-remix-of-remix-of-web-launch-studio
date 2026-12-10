@@ -88,10 +88,10 @@ function mergeNotifs(server: Any[] = [], client: Any[] = [], self: boolean) {
 export class Conflict extends Error {}
 export class Forbidden extends Error {}
 
-export const PERMS = ["duyet", "lop", "cv", "diem", "tb", "nguoi", "nd"] as const;
+export const PERMS = ["duyet", "lop", "cv", "diem", "tb", "nguoi", "nd", "nv"] as const;
 const PERM_LABEL: Record<string, string> = {
   duyet: "Duyệt OC", lop: "Lớp và sĩ số", cv: "Chức vụ lớp", diem: "Điểm và BXH",
-  tb: "Thông báo", nguoi: "Khóa / mở khóa người chơi", nd: "Nội dung web, ảnh, liên kết", S: "Quản trị tối cao",
+  tb: "Thông báo", nguoi: "Khóa / mở khóa người chơi", nd: "Nội dung web, ảnh, liên kết", nv: "Nhiệm vụ", S: "Quản trị tối cao",
 };
 // Which permission each top-level part of the shared data needs.
 const KEY_PERM: Record<string, string> = {
@@ -124,7 +124,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
 
   // plain sections
   for (const [k, v] of Object.entries(D.keys ?? {})) {
-    if (["users", "ocs", "classes", "audit"].includes(k)) continue;
+    if (["users", "ocs", "classes", "audit", "nv"].includes(k)) continue; // quests change only through applyQuest
     if (eq(S[k], v)) continue;
     if (!need(KEY_PERM[k] ?? "S")) continue;
     N[k] = v;
@@ -267,6 +267,91 @@ export function addAudit(N: Any, U: Any, entries: Any[]) {
   const t = new Date().toISOString();
   const rows = entries.map((e) => ({ id: rnd().slice(0, 8), t, u: U["u"], n: U["name"], act: e["act"], d: e["d"] ?? "" }));
   N["audit"] = [...rows.reverse(), ...((N["audit"] as Any[]) ?? [])].slice(0, 600);
+}
+
+export type QuestOp =
+  | { op: "save"; m: Any }
+  | { op: "del"; id: string }
+  | { op: "take" | "drop" | "done" | "kick"; id: string; oc: string };
+
+/**
+ * Quest board (S.nv). Admins holding the quest permission publish quests and confirm completion of their own;
+ * a player may only take or give up a slot for an approved OC they own. Mutates S in place.
+ */
+export function applyQuest(S: Any, Q: QuestOp, U: Any, now: Date = new Date()): void {
+  const sup = U["role"] === "super";
+  const adm = sup || U["role"] === "admin";
+  const canNv = sup || (adm && (Array.isArray(U["perms"]) ? U["perms"].includes("nv") : true));
+  if (!Array.isArray(S["nv"])) S["nv"] = [];
+  const list = S["nv"] as Any[];
+  const ocs = (S["ocs"] ?? []) as Any[];
+  const log: Any[] = [];
+  const find = (id: string) => {
+    const m = list.find((x) => x["id"] === id);
+    if (!m) throw new Conflict("Nhiệm vụ này không còn nữa");
+    return m;
+  };
+  const manage = (m: Any) => {
+    if (!canNv) throw new Forbidden("Bạn không có quyền: Nhiệm vụ.");
+    if (!sup && m["by"] !== U["u"]) throw new Forbidden("Chỉ quản trị viên ban hành nhiệm vụ này mới chỉnh được.");
+  };
+  const takers = (m: Any) => (m["tk"] = ((m["tk"] ?? []) as Any[]).filter((x) => ocs.some((o) => o["id"] === x["oc"]))) as Any[];
+
+  if (Q.op === "save") {
+    if (!canNv) throw new Forbidden("Bạn không có quyền: Nhiệm vụ.");
+    const c = Q.m;
+    const t = String(c["t"] ?? "").trim().slice(0, 120);
+    const due = new Date(String(c["due"] ?? ""));
+    const slots = Math.floor(Number(c["slots"]));
+    const pts = Math.floor(Number(c["pts"]));
+    const no = String(c["no"] ?? "");
+    if (!t || isNaN(due.getTime()) || !(slots >= 1 && slots <= 99) || !(pts >= 0 && pts <= 100000) || !/^0[1-5]$/.test(no))
+      throw new Conflict("Hãy điền đủ tên nhiệm vụ, thời hạn, số slot (1–99) và điểm thưởng hợp lệ");
+    const f = { no, t, b: String(c["b"] ?? "").slice(0, 3000), q: String(c["q"] ?? "").slice(0, 3000), slots, pts, due: due.toISOString() };
+    const old = c["id"] ? list.find((x) => x["id"] === c["id"]) : undefined;
+    if (old) { manage(old); Object.assign(old, f); log.push({ act: "Sửa nhiệm vụ", d: t }); }
+    else {
+      list.unshift({ id: rnd().slice(0, 10), ...f, by: U["u"], byn: U["name"], at: now.toISOString(), tk: [] });
+      log.push({ act: "Ban hành nhiệm vụ", d: `${t} · ${slots} slot · +${pts} điểm` });
+    }
+  } else if (Q.op === "del") {
+    const m = find(Q.id); manage(m);
+    S["nv"] = list.filter((x) => x !== m);
+    log.push({ act: "Xóa nhiệm vụ", d: short(m["t"]) });
+  } else {
+    const m = find(Q.id);
+    const tk = takers(m);
+    const o = ocs.find((x) => x["id"] === Q.oc);
+    const i = tk.findIndex((x) => x["oc"] === Q.oc);
+    if (Q.op === "take") {
+      if (!o || o["owner"] !== U["u"]) throw new Forbidden("Bạn chỉ nhận nhiệm vụ cho OC của mình.");
+      if (o["status"] !== "approved") throw new Forbidden("OC cần được duyệt trước khi nhận nhiệm vụ.");
+      if (new Date(m["due"]) < now) throw new Conflict("Nhiệm vụ đã hết hạn");
+      if (i >= 0) throw new Conflict("OC này đã nhận nhiệm vụ này rồi");
+      if (tk.length >= m["slots"]) throw new Conflict("Nhiệm vụ vừa đủ slot, hãy chọn nhiệm vụ khác");
+      tk.push({ oc: o["id"], u: U["u"], n: o["name"], at: now.toISOString(), st: "doing" });
+    } else if (Q.op === "drop") {
+      if (!o || o["owner"] !== U["u"]) throw new Forbidden("Bạn chỉ hủy nhiệm vụ của OC mình.");
+      if (i < 0 || tk[i]?.["st"] !== "doing") throw new Conflict("Nhiệm vụ này không ở trạng thái đang nhận");
+      tk.splice(i, 1);
+    } else {
+      manage(m);
+      const x = tk[i];
+      if (!x || !o) throw new Conflict("OC này không còn nhận nhiệm vụ");
+      if (Q.op === "kick") { tk.splice(i, 1); log.push({ act: "Gỡ người nhận nhiệm vụ", d: `${short(m["t"])}: ${short(o["name"])}` }); }
+      else {
+        if (x["st"] === "done") throw new Conflict("Nhiệm vụ này đã được xác nhận hoàn thành");
+        x["st"] = "done"; x["doneAt"] = now.toISOString();
+        const total = (Number(o["pts"]) || 0) + (Number(m["pts"]) || 0);
+        o["pts"] = total;
+        S["plog"] = [{ id: rnd().slice(0, 6), t: now.toISOString(), by: U["u"], kind: "oc", ref: o["id"], name: o["name"], delta: m["pts"], total, note: "Nhiệm vụ: " + short(m["t"]).slice(0, 60) }, ...((S["plog"] ?? []) as Any[])].slice(0, 200);
+        const owner = ((S["users"] ?? []) as Any[]).find((u) => u["u"] === o["owner"]);
+        if (owner) owner["notifs"] = [{ id: rnd(), t: "Hoàn thành nhiệm vụ", b: `OC “${o["name"]}” đã hoàn thành “${m["t"]}” và được cộng ${m["pts"]} điểm.`, d: now.toLocaleString("vi-VN"), r: 0 }, ...((owner["notifs"] ?? []) as Any[])].slice(0, 50);
+        log.push({ act: "Xác nhận hoàn thành nhiệm vụ", d: `${short(m["t"])}: ${short(o["name"])} +${m["pts"]}` });
+      }
+    }
+  }
+  if (adm) addAudit(S, U, log);
 }
 
 export { writeState };

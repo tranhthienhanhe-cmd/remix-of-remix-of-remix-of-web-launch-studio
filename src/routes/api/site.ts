@@ -38,6 +38,14 @@ const Body = z.discriminatedUnion("action", [
     n: z.string().min(8).max(200),
   }),
   z.object({
+    action: z.literal("quest"),
+    q: z.discriminatedUnion("op", [
+      z.object({ op: z.literal("save"), m: z.record(z.string(), z.any()) }),
+      z.object({ op: z.literal("del"), id: z.string().max(40) }),
+      z.object({ op: z.enum(["take", "drop", "done", "kick"]), id: z.string().max(40), oc: z.string().max(40) }),
+    ]),
+  }),
+  z.object({
     action: z.literal("save"),
     // A save sent while the page is closing (sendBeacon) cannot set headers, so the session token may ride in the body.
     tk: z
@@ -186,6 +194,19 @@ const post = async (request: Request) => {
             u.h = h;
           }
         });
+        return reply(me);
+      }
+      if (b.action === "quest") {
+        try {
+          await S.mutate((st) => {
+            const fresh = (st["users"] as any[]).find((x) => x.u === me.u) ?? me;
+            S.applyQuest(st, b.q, fresh);
+          });
+        } catch (e) {
+          if (e instanceof S.Conflict) return fail(e.message, 409);
+          if (e instanceof S.Forbidden) return fail(e.message, 403);
+          throw e;
+        }
         return reply(me);
       }
       const I = await import("@/lib/site-images.server");
