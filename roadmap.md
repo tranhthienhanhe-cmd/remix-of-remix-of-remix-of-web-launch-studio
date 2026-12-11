@@ -14,3 +14,8 @@
 - [x] Ghi nhớ tên đăng nhập tùy chọn và hỗ trợ trình duyệt lưu mật khẩu, giữ phiên đăng nhập hiện có.
 - [x] Thêm nút hiện/ẩn ở các ô mật khẩu.
 - [x] Kiểm tra thao tác trên điện thoại và máy tính, chạy bài kiểm tra và lưu thay đổi.
+
+## Bổ sung bản đồ và cán bộ
+- [x] Thêm dãy phòng thực hành, Canteen, phòng học múa, rạp chiếu film và hai sân trượt.
+- [x] Mở 3 vị trí Canteen và 1 chuyên viên tư vấn tâm lý học đường.
+- [x] Kiểm tra bản đồ và chọn vị trí trên điện thoại, máy tính; lưu thay đổi.
