@@ -150,6 +150,30 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   for (const [k, v] of Object.entries(D.keys ?? {})) {
     if (["users", "ocs", "classes", "audit", "nv"].includes(k)) continue; // quests change only through applyQuest
     if (eq(S[k], v)) continue;
+    if (k === "staffRoles") {
+      if (!adm) throw new Forbidden("Chỉ quản trị viên được thêm chức vụ nhân sự.");
+      if (!v || typeof v !== "object" || Array.isArray(v)) throw new Conflict("Danh sách chức vụ không hợp lệ.");
+      const roles: Any = { ...(S[k] ?? {}) };
+      for (const [id, raw] of Object.entries(v)) {
+        if (roles[id]) {
+          if (!eq(roles[id], raw)) throw new Conflict("Không thể thay đổi chức vụ đã mở.");
+          continue;
+        }
+        const r = raw as Any | null;
+        if (!/^custom_[a-f0-9]{24}$/.test(id) || !r || typeof r !== "object" ||
+            typeof r["name"] !== "string" || !r["name"].trim() || r["name"].length > 80 ||
+            typeof r["group"] !== "string" || !r["group"].trim() || r["group"].length > 80 ||
+            !Number.isInteger(r["cap"]) || r["cap"] < 1 || r["cap"] > 60)
+          throw new Conflict("Điền tên chức vụ, bộ phận và số vị trí từ 1 đến 60.");
+        const role = { name: r["name"].trim(), group: r["group"].trim(), cap: r["cap"] };
+        if (Object.values(roles).some((x: any) => x.name.toLocaleLowerCase("vi") === role.name.toLocaleLowerCase("vi") && x.group.toLocaleLowerCase("vi") === role.group.toLocaleLowerCase("vi")))
+          throw new Conflict("Chức vụ này đã có trong bộ phận.");
+        roles[id] = role;
+        L("Thêm chức vụ nhân sự", `${role.name} · ${role.group} · ${role.cap} vị trí`);
+      }
+      N[k] = roles;
+      continue;
+    }
     if (!need(KEY_PERM[k] ?? "S")) continue;
     N[k] = v;
     if (k === "edits") {
@@ -179,6 +203,13 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
     const i = N["ocs"].findIndex((o: Any) => o["id"] === c["id"]);
     const s: Any | undefined = N["ocs"][i];
     if (!s) {
+      if (c["classId"] === "NS" && typeof c["slot"] === "string" && c["slot"].startsWith("ns:custom_")) {
+        const match = c["slot"].match(/^ns:(custom_[a-f0-9]{24}):(\d+)$/);
+        const roleId = match?.[1];
+        const role = roleId ? N["staffRoles"]?.[roleId] : undefined;
+        const pos = match ? Number(match[2]) : 0;
+        if (!role || pos < 1 || pos > role.cap) throw new Conflict("Vị trí nhân sự không còn hợp lệ.");
+      }
       if (c["owner"] === U["u"]) {
         const clash = N["ocs"].some((o: Any) => o["classId"] === c["classId"] && o["slot"] === c["slot"] && o["status"] !== "rejected");
         if (clash) throw new Conflict("Vị trí này vừa có người chọn, hãy chọn vị trí khác");

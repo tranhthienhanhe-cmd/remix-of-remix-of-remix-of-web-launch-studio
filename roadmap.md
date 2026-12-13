@@ -19,3 +19,8 @@
 - [x] Thêm dãy phòng thực hành, Canteen, phòng học múa, rạp chiếu film và hai sân trượt.
 - [x] Mở 3 vị trí Canteen và 1 chuyên viên tư vấn tâm lý học đường.
 - [x] Kiểm tra bản đồ và chọn vị trí trên điện thoại, máy tính; lưu thay đổi.
+
+## QTV tự thêm chức vụ nhân sự
+- [x] Thêm biểu mẫu trong tab Nhân sự và lưu chức vụ chung, kiểm tra quyền phía máy chủ.
+- [x] Hiện vị trí mới trong đăng ký OC và tên chức vụ trên wall.
+- [x] Kiểm tra quyền, lưu lại, giao diện điện thoại và máy tính; lưu thay đổi.
