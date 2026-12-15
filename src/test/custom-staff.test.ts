@@ -40,3 +40,12 @@ describe("custom staff roles", () => {
     expect(() => applyDiff(n, { ocs: { up: [{ ...oc, id: "o2" }] } }, player)).toThrow(Conflict);
   });
 });
+describe("adding several staff roles", () => {
+  it("keeps every earlier role when new ones are added one after another", () => {
+    const a = applyDiff(base(), { keys: { staffRoles: { [id]: { name: "Bí thư đoàn trường", group: "BCH Chi Đoàn", cap: 1 } } } }, admin);
+    const b = applyDiff(a, { keys: { staffRoles: { ...a["staffRoles"], [id2]: { name: "Phó BT đoàn trường", group: "BCH Chi Đoàn", cap: 1 } } } }, admin);
+    const id3 = "custom_2123456789abcdef01234567";
+    const c = applyDiff(b, { keys: { staffRoles: { [id3]: { name: "Nhân viên lao công", group: "Lao công", cap: 2 } } } }, admin);
+    expect(Object.keys(c["staffRoles"])).toEqual([id, id2, id3]);
+  });
+});
