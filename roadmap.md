@@ -24,3 +24,8 @@
 - [x] Thêm biểu mẫu trong tab Nhân sự và lưu chức vụ chung, kiểm tra quyền phía máy chủ.
 - [x] Hiện vị trí mới trong đăng ký OC và tên chức vụ trên wall.
 - [x] Kiểm tra quyền, lưu lại, giao diện điện thoại và máy tính; lưu thay đổi.
+
+## Điểm nhiệm vụ nhập tay
+- [x] Bỏ tự cộng điểm và thêm kết quả không hoàn thành; giữ nguyên điểm đã có.
+- [x] Cập nhật bảng nhiệm vụ, wall và hướng dẫn QTV nhập điểm riêng.
+- [x] Kiểm tra quy tắc, thao tác trên điện thoại/máy tính và lưu thay đổi.

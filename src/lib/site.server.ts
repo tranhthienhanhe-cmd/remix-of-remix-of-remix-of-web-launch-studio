@@ -345,7 +345,7 @@ export function addAudit(N: Any, U: Any, entries: Any[]) {
 export type QuestOp =
   | { op: "save"; m: Any }
   | { op: "del"; id: string }
-  | { op: "take" | "drop" | "done" | "kick"; id: string; oc: string };
+  | { op: "take" | "drop" | "done" | "failed" | "kick"; id: string; oc: string };
 
 /**
  * Quest board (S.nv). Admins holding the quest permission publish quests and confirm completion of their own;
@@ -376,16 +376,15 @@ export function applyQuest(S: Any, Q: QuestOp, U: Any, now: Date = new Date()): 
     const t = String(c["t"] ?? "").trim().slice(0, 120);
     const due = new Date(String(c["due"] ?? ""));
     const slots = Math.floor(Number(c["slots"]));
-    const pts = Math.floor(Number(c["pts"]));
     const no = String(c["no"] ?? "");
-    if (!t || isNaN(due.getTime()) || !(slots >= 1 && slots <= 99) || !(pts >= 0 && pts <= 100000) || !/^0[1-5]$/.test(no))
-      throw new Conflict("Hãy điền đủ tên nhiệm vụ, thời hạn, số slot (1–99) và điểm thưởng hợp lệ");
-    const f = { no, t, b: String(c["b"] ?? "").slice(0, 3000), q: String(c["q"] ?? "").slice(0, 3000), slots, pts, due: due.toISOString() };
+    if (!t || isNaN(due.getTime()) || !(slots >= 1 && slots <= 99) || !/^0[1-5]$/.test(no))
+      throw new Conflict("Hãy điền đủ tên nhiệm vụ, thời hạn và số slot (1–99) hợp lệ");
+    const f = { no, t, b: String(c["b"] ?? "").slice(0, 3000), q: String(c["q"] ?? "").slice(0, 3000), slots, due: due.toISOString() };
     const old = c["id"] ? list.find((x) => x["id"] === c["id"]) : undefined;
     if (old) { manage(old); Object.assign(old, f); log.push({ act: "Sửa nhiệm vụ", d: t }); }
     else {
       list.unshift({ id: rnd().slice(0, 10), ...f, by: U["u"], byn: U["name"], at: now.toISOString(), tk: [] });
-      log.push({ act: "Ban hành nhiệm vụ", d: `${t} · ${slots} slot · +${pts} điểm` });
+      log.push({ act: "Ban hành nhiệm vụ", d: `${t} · ${slots} slot · Điểm do QTV nhập riêng` });
     }
   } else if (Q.op === "del") {
     const m = find(Q.id); manage(m);
@@ -413,14 +412,12 @@ export function applyQuest(S: Any, Q: QuestOp, U: Any, now: Date = new Date()): 
       if (!x || !o) throw new Conflict("OC này không còn nhận nhiệm vụ");
       if (Q.op === "kick") { tk.splice(i, 1); log.push({ act: "Gỡ người nhận nhiệm vụ", d: `${short(m["t"])}: ${short(o["name"])}` }); }
       else {
-        if (x["st"] === "done") throw new Conflict("Nhiệm vụ này đã được xác nhận hoàn thành");
-        x["st"] = "done"; x["doneAt"] = now.toISOString();
-        const total = (Number(o["pts"]) || 0) + (Number(m["pts"]) || 0);
-        o["pts"] = total;
-        S["plog"] = [{ id: rnd().slice(0, 6), t: now.toISOString(), by: U["u"], kind: "oc", ref: o["id"], name: o["name"], delta: m["pts"], total, note: "Nhiệm vụ: " + short(m["t"]).slice(0, 60) }, ...((S["plog"] ?? []) as Any[])].slice(0, 200);
+        if (x["st"] !== "doing") throw new Conflict("Nhiệm vụ này đã được xác nhận kết quả");
+        const done = Q.op === "done";
+        x["st"] = done ? "done" : "failed"; x["doneAt"] = now.toISOString();
         const owner = ((S["users"] ?? []) as Any[]).find((u) => u["u"] === o["owner"]);
-        if (owner) owner["notifs"] = [{ id: rnd(), t: "Hoàn thành nhiệm vụ", b: `OC “${o["name"]}” đã hoàn thành “${m["t"]}” và được cộng ${m["pts"]} điểm.`, d: now.toLocaleString("vi-VN"), r: 0 }, ...((owner["notifs"] ?? []) as Any[])].slice(0, 50);
-        log.push({ act: "Xác nhận hoàn thành nhiệm vụ", d: `${short(m["t"])}: ${short(o["name"])} +${m["pts"]}` });
+        if (owner) owner["notifs"] = [{ id: rnd(), t: done ? "Hoàn thành nhiệm vụ" : "Không hoàn thành nhiệm vụ", b: `OC “${o["name"]}” được xác nhận ${done ? "hoàn thành" : "không hoàn thành"} “${m["t"]}”. Điểm do QTV cập nhật riêng sau khi kết thúc nhiệm vụ.`, d: now.toLocaleString("vi-VN"), r: 0 }, ...((owner["notifs"] ?? []) as Any[])].slice(0, 50);
+        log.push({ act: done ? "Xác nhận hoàn thành nhiệm vụ" : "Xác nhận không hoàn thành nhiệm vụ", d: `${short(m["t"])}: ${short(o["name"])}` });
       }
     }
   }

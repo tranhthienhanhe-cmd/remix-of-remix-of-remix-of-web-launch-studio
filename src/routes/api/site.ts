@@ -42,7 +42,7 @@ const Body = z.discriminatedUnion("action", [
     q: z.discriminatedUnion("op", [
       z.object({ op: z.literal("save"), m: z.record(z.string(), z.any()) }),
       z.object({ op: z.literal("del"), id: z.string().max(40) }),
-      z.object({ op: z.enum(["take", "drop", "done", "kick"]), id: z.string().max(40), oc: z.string().max(40) }),
+      z.object({ op: z.enum(["take", "drop", "done", "failed", "kick"]), id: z.string().max(40), oc: z.string().max(40) }),
     ]),
   }),
   z.object({

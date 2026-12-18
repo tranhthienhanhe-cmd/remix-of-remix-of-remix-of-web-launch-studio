@@ -29,7 +29,7 @@ const withQuest = () => {
 describe("quest board", () => {
   it("an admin with the quest permission publishes a quest under their name", () => {
     const { s } = withQuest();
-    expect(s.nv[0]).toMatchObject({ t: "Hỗ trợ tuyển sinh", no: "02", by: "ad1", byn: "Ad 1", slots: 1, pts: 30 });
+    expect(s.nv[0]).toMatchObject({ t: "Hỗ trợ tuyển sinh", no: "02", by: "ad1", byn: "Ad 1", slots: 1 });
   });
 
   it("players and admins without the quest permission cannot publish", () => {
@@ -54,14 +54,40 @@ describe("quest board", () => {
     expect(() => applyQuest(s, { op: "take", id, oc: "o2" }, user(s, "hs2"), new Date("2026-12-21T00:00:00Z"))).toThrow(Conflict);
   });
 
-  it("only the issuing admin (or the top admin) confirms completion, which adds the quest's points once", () => {
+  it("only the issuing admin (or the top admin) confirms completion, without automatically awarding points", () => {
     const { s, id } = withQuest();
+    s.nv[0].pts = 2000; // Existing quests still carry their old advertised reward.
     applyQuest(s, { op: "take", id, oc: "o1" }, user(s, "hs"), NOW);
     expect(() => applyQuest(s, { op: "done", id, oc: "o1" }, user(s, "hs"), NOW)).toThrow(Forbidden);
     expect(() => applyQuest(s, { op: "done", id, oc: "o1" }, user(s, "ad2"), NOW)).toThrow(Forbidden);
     applyQuest(s, { op: "done", id, oc: "o1" }, user(s, "ad1"), NOW);
-    expect(s.ocs[0].pts).toBe(35);
+    expect(s.ocs[0].pts).toBe(5);
+    expect(s.nv[0].tk[0].st).toBe("done");
+    expect(s).not.toHaveProperty("plog");
+    expect(user(s, "hs").notifs[0].b).not.toContain("được cộng");
     expect(() => applyQuest(s, { op: "done", id, oc: "o1" }, user(s, "bqt"), NOW)).toThrow(Conflict);
-    expect(s.ocs[0].pts).toBe(35);
+    expect(s.ocs[0].pts).toBe(5);
+  });
+
+  it("marks not completed without changing points and rejects unauthorized or duplicate results", () => {
+    const { s, id } = withQuest();
+    s.nv[0].pts = 2000;
+    applyQuest(s, { op: "take", id, oc: "o1" }, user(s, "hs"), NOW);
+    expect(() => applyQuest(s, { op: "failed", id, oc: "o1" }, user(s, "hs"), NOW)).toThrow(Forbidden);
+    expect(() => applyQuest(s, { op: "failed", id, oc: "o1" }, user(s, "ad2"), NOW)).toThrow(Forbidden);
+    applyQuest(s, { op: "failed", id, oc: "o1" }, user(s, "bqt"), NOW);
+    expect(s.nv[0].tk[0].st).toBe("failed");
+    expect(s.ocs[0].pts).toBe(5);
+    expect(s).not.toHaveProperty("plog");
+    expect(() => applyQuest(s, { op: "done", id, oc: "o1" }, user(s, "ad1"), NOW)).toThrow(Conflict);
+  });
+
+  it("publishes without a fixed reward, including submissions from old pages", () => {
+    const s = base();
+    const { pts: _pts, ...manualQuest } = quest;
+    applyQuest(s, { op: "save", m: manualQuest }, user(s, "ad1"), NOW);
+    expect(s.nv[0]).not.toHaveProperty("pts");
+    applyQuest(s, { op: "save", m: quest }, user(s, "ad1"), NOW);
+    expect(s.nv[0]).not.toHaveProperty("pts");
   });
 });
