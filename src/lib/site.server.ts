@@ -72,6 +72,9 @@ export function sanitize(s: Any, me: Any | null) {
   });
   // Only the top admin ("key tổng") may read the edit history.
   if (me?.["role"] !== "super") out["audit"] = [];
+  // Temple draws: admins read every transaction, a player only their own, guests none.
+  if (!["admin", "super"].includes(me?.["role"]))
+    out["cm"] = ((s["cm"] ?? []) as Any[]).filter((x) => me && x["u"] === me["u"]);
   return out;
 }
 
@@ -148,7 +151,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
 
   // plain sections
   for (const [k, v] of Object.entries(D.keys ?? {})) {
-    if (["users", "ocs", "classes", "audit", "nv"].includes(k)) continue; // quests change only through applyQuest
+    if (["users", "ocs", "classes", "audit", "nv", "cm"].includes(k)) continue; // quests and temple draws change only through their own actions
     if (eq(S[k], v)) continue;
     if (k === "staffRoles") {
       if (!adm) throw new Forbidden("Chỉ quản trị viên được thêm chức vụ nhân sự.");
@@ -221,7 +224,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
     const own = s["owner"] === U["u"];
     const o: Any = { ...s };
     // content (everything except the managed fields)
-    const managed = ["status", "pts", "owner", "classId", "slot", "id"];
+    const managed = ["status", "pts", "owner", "classId", "slot", "id", "cm"]; // cm: last temple draw, server-only
     const content = Object.keys({ ...s, ...c }).filter((k) => !managed.includes(k) && !eq(s[k], c[k]));
     // The script (bio) is frozen for its owner once the OC is approved; only content admins can still change it.
     if (own && s["status"] === "approved" && content.includes("bio") && !has("nd"))
@@ -422,6 +425,44 @@ export function applyQuest(S: Any, Q: QuestOp, U: Any, now: Date = new Date()): 
     }
   }
   if (adm) addAudit(S, U, log);
+}
+
+/** Chùa Giải vận: each draw costs LUCK_COST and pays one of LUCK by its chance (percent). */
+export const LUCK_COST = 30;
+export const LUCK_WAIT = 24 * 3600 * 1000;
+export const LUCK = [
+  { k: "hh", n: "Hạ hạ", p: -10, c: 10 },
+  { k: "h", n: "Hạ", p: 0, c: 30 },
+  { k: "t", n: "Trung", p: 30, c: 35 },
+  { k: "th", n: "Thượng", p: 50, c: 20 },
+  { k: "tt", n: "Thượng thượng", p: 100, c: 5 },
+] as const;
+export function luckOf(r: number) {
+  let acc = 0;
+  for (const x of LUCK) { acc += x.c; if (r * 100 < acc) return x; }
+  return LUCK[LUCK.length - 1]!;
+}
+const roll = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+
+/**
+ * One temple draw for an approved OC of the caller: at most one per 24 hours, only with enough points for the fee.
+ * The fee and the prize go straight into the OC's points and into the transaction log (S.cm). Mutates S in place.
+ */
+export function applyLuck(S: Any, ocId: string, U: Any, now: Date = new Date(), r: number = roll()) {
+  const o = ((S["ocs"] ?? []) as Any[]).find((x) => x["id"] === ocId);
+  if (!o || o["owner"] !== U["u"]) throw new Forbidden("Bạn chỉ cầu may cho OC của mình.");
+  if (o["status"] !== "approved") throw new Forbidden("OC cần được duyệt trước khi cầu may.");
+  const last = o["cm"] ? new Date(o["cm"]).getTime() : 0;
+  if (last && now.getTime() - last < LUCK_WAIT) throw new Conflict("OC này đã cầu may rồi, hãy quay lại khi đủ 24 tiếng.");
+  const before = Number(o["pts"]) || 0;
+  if (before < LUCK_COST) throw new Conflict(`OC cần có ít nhất ${LUCK_COST} điểm để cầu may.`);
+  const k = luckOf(r);
+  const total = Math.max(0, before - LUCK_COST + k.p);
+  o["pts"] = total;
+  o["cm"] = now.toISOString();
+  const row = { id: rnd().slice(0, 10), t: o["cm"], u: U["u"], un: U["name"], oc: o["id"], n: o["name"], k: k.k, cost: LUCK_COST, win: k.p, before, total };
+  S["cm"] = [row, ...((S["cm"] ?? []) as Any[])].slice(0, 3000);
+  return row;
 }
 
 export { writeState };
