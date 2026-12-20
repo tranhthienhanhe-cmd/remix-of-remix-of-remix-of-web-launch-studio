@@ -29,3 +29,8 @@
 - [x] Bỏ tự cộng điểm và thêm kết quả không hoàn thành; giữ nguyên điểm đã có.
 - [x] Cập nhật bảng nhiệm vụ, wall và hướng dẫn QTV nhập điểm riêng.
 - [x] Kiểm tra quy tắc, thao tác trên điện thoại/máy tính và lưu thay đổi.
+
+## Chùa Giải vận
+- [x] Luật cầu may phía máy chủ: phí 30 điểm, 5 quẻ theo tỉ lệ, 1 lượt mỗi 24 tiếng, đủ 30 điểm mới được cầu.
+- [x] Tab Chùa Giải vận với hiệu ứng mở thẻ; lịch sử ở Tài khoản và bảng quản trị.
+- [x] Kiểm tra trên điện thoại/máy tính, lưu thay đổi và đăng bản mới.
