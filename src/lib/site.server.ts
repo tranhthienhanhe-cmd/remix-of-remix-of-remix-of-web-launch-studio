@@ -342,7 +342,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   return N;
 }
 
-/** Add to every OC atomically from the latest server balances, with a short retry ledger. */
+/** Add to every approved OC atomically from the latest server balances, with a short retry ledger. */
 export function applyBulkPoints(S: Any, Q: { id: string; amount: number; count: number; note: string }, U: Any) {
   if (!(U["role"] === "super" || (U["role"] === "admin" &&
       (!Array.isArray(U["perms"]) || U["perms"].includes("diem")))))
@@ -356,9 +356,9 @@ export function applyBulkPoints(S: Any, Q: { id: string; amount: number; count: 
     if (prior["amount"] !== Q.amount || prior["note"] !== Q.note) throw new Conflict("Lượt cộng điểm không hợp lệ.");
     return prior["count"] as number;
   }
-  const ocs = (S["ocs"] ?? []) as Any[];
-  if (!ocs.length) throw new Conflict("Chưa có OC để cộng điểm.");
-  if (Q.count !== ocs.length) throw new Conflict("Số OC vừa thay đổi. Hãy kiểm tra và xác nhận lại.");
+  const ocs = ((S["ocs"] ?? []) as Any[]).filter((o) => o["status"] === "approved");
+  if (!ocs.length) throw new Conflict("Chưa có OC đã duyệt để cộng điểm.");
+  if (Q.count !== ocs.length) throw new Conflict("Số OC đã duyệt vừa thay đổi. Hãy kiểm tra và xác nhận lại.");
   const rows = ocs.map((o) => {
     const before = Number(o["pts"]) || 0, total = before + Q.amount;
     if (!Number.isSafeInteger(total) || total < 0) throw new Conflict("Điểm hiện tại của OC không hợp lệ.");
@@ -383,7 +383,7 @@ export function applyBulkPoints(S: Any, Q: { id: string; amount: number; count: 
   });
   S["plog"] = [...logs, ...(S["plog"] ?? [])].slice(0, 300);
   S["pointBatches"] = [{ ...Q, by: U["u"] }, ...batches].slice(0, 100);
-  addAudit(S, U, [{ act: "Cộng điểm tất cả OC", d: `+${Q.amount} điểm / OC · ${ocs.length} OC${Q.note ? ` · ${Q.note}` : ""}` }]);
+  addAudit(S, U, [{ act: "Cộng điểm tất cả OC đã duyệt", d: `+${Q.amount} điểm / OC · ${ocs.length} OC${Q.note ? ` · ${Q.note}` : ""}` }]);
   return ocs.length;
 }
 
