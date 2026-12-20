@@ -17,6 +17,19 @@ const base = (pts = 100): any => ({
 const user = (s: any, u: string) => s.users.find((x: any) => x.u === u);
 
 describe("Chùa Giải vận", () => {
+  it("only admins receive the system probabilities; client values cannot replace them", () => {
+    const s = base();
+    s.luckOdds = { hh: 100 };
+    expect(sanitize(s, null)).not.toHaveProperty("luckOdds");
+    expect(sanitize(s, user(s, "hs"))).not.toHaveProperty("luckOdds");
+    const odds = { hh: 10, h: 30, t: 35, th: 20, tt: 5 };
+    expect(sanitize(s, user(s, "bqt"))["luckOdds"]).toEqual(odds);
+    const admin = { u: "ad01", role: "admin", perms: [] };
+    expect(sanitize(s, admin)["luckOdds"]).toEqual(odds);
+    const n = applyDiff(s, { keys: { luckOdds: { hh: 0 } } }, admin);
+    expect(sanitize(n, admin)["luckOdds"]).toEqual(odds);
+  });
+
   it("pays -10, 0, 30, 50, 100 at 10%, 30%, 35%, 20%, 5%", () => {
     const count: Record<number, number> = {};
     for (let i = 0; i < 1000; i++) { const p = luckOf(i / 1000).p; count[p] = (count[p] ?? 0) + 1; }

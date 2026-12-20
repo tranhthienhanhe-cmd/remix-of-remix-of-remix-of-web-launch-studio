@@ -72,6 +72,10 @@ export function sanitize(s: Any, me: Any | null) {
   });
   // Only the top admin ("key tổng") may read the edit history.
   if (me?.["role"] !== "super") out["audit"] = [];
+  // Probabilities come from the server's draw rules, never from shared/client state.
+  delete out["luckOdds"];
+  if (["admin", "super"].includes(me?.["role"]))
+    out["luckOdds"] = Object.fromEntries(LUCK.map((x) => [x.k, x.c]));
   // Temple draws: admins read every transaction, a player only their own, guests none.
   if (!["admin", "super"].includes(me?.["role"]))
     out["cm"] = ((s["cm"] ?? []) as Any[]).filter((x) => me && x["u"] === me["u"]);
@@ -151,7 +155,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
 
   // plain sections
   for (const [k, v] of Object.entries(D.keys ?? {})) {
-    if (["users", "ocs", "classes", "audit", "nv", "cm"].includes(k)) continue; // quests and temple draws change only through their own actions
+    if (["users", "ocs", "classes", "audit", "nv", "cm", "luckOdds"].includes(k)) continue; // quests and temple draws change only through their own actions
     if (eq(S[k], v)) continue;
     if (k === "staffRoles") {
       if (!adm) throw new Forbidden("Chỉ quản trị viên được thêm chức vụ nhân sự.");
