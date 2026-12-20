@@ -38,3 +38,8 @@
 ## Tinh chỉnh giao diện quẻ
 - [x] Thiết kế thẻ quẻ nhẹ nhàng, đồng bộ màu và khoảng cách; không đổi luật điểm.
 - [x] Kiểm tra trạng thái và bố cục ở 320/394/768/1038/1280px, nền sáng và tối; bài kiểm tra luật cầu may đạt.
+
+## Rà soát giao diện đa thiết bị
+- [x] Thử đăng ký OC, menu, chân trang và nút bản đồ ở 394/768/1280px; 47 bài kiểm tra đạt.
+- [x] Sửa tên dài trong thẻ duyệt OC và thẻ hồ sơ dùng chung.
+- [x] Kiểm tra lại 14 tab công khai, hồ sơ và 11 tab BQT ở 320/394/768/1038/1280px; không còn tràn ngoài vùng cuộn chủ ý.
