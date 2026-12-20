@@ -34,3 +34,7 @@
 - [x] Luật cầu may phía máy chủ: phí 30 điểm, 5 quẻ theo tỉ lệ, 1 lượt mỗi 24 tiếng, đủ 30 điểm mới được cầu.
 - [x] Tab Chùa Giải vận với hiệu ứng mở thẻ; lịch sử ở Tài khoản và bảng quản trị.
 - [x] Kiểm tra trên điện thoại/máy tính, lưu thay đổi và đăng bản mới.
+
+## Tinh chỉnh giao diện quẻ
+- [x] Thiết kế thẻ quẻ nhẹ nhàng, đồng bộ màu và khoảng cách; không đổi luật điểm.
+- [x] Kiểm tra trạng thái và bố cục ở 320/394/768/1038/1280px, nền sáng và tối; bài kiểm tra luật cầu may đạt.

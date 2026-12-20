@@ -872,30 +872,46 @@ nav{background:var(--bg)}
 .wnv span{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;color:#8a5a12;text-transform:uppercase;letter-spacing:.08em}.wnv .ico-s{width:1.3em;height:1.3em}.wnv b{font-size:15px;overflow-wrap:anywhere}.wnv small{color:var(--soft)}
 
 /* ===== Chùa Giải vận ===== */
-.cmw{background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:14px;max-width:760px;min-width:0}
-.cmo{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0}.cmo>b{font-size:18px;overflow-wrap:anywhere;min-width:0}
-.cmo select{max-width:100%;min-width:0;flex:1 1 180px;min-height:44px;border-radius:var(--r-ctl);border:1px solid var(--line);padding:0 10px;background:var(--card);color:var(--ink);font:inherit}
-.cmp{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.cmp small{font-size:11px;color:var(--soft)}.cmp b{font-size:22px}
-.cms{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;color:var(--soft)}.cms b{color:var(--ink);font-variant-numeric:tabular-nums}
-.cmg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.6vw,14px)}
-.cmc{perspective:700px;aspect-ratio:3/4.4;border:0;background:none;padding:0;margin:0;cursor:pointer;min-width:0;color:inherit;font:inherit;transition:transform .2s,opacity .3s}
-.cmc:disabled{cursor:default}.cmc.off{opacity:.45}
-.cmc:not(:disabled):hover,.cmc:not(:disabled):focus-visible{transform:translateY(-6px)}
-.cmc>span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
-.cmc.open>span{transform:rotateY(180deg)}
-.cmc i,.cmc span>b{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:var(--r-ctl);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:4px;overflow:hidden}
-.cmc i{font-style:normal;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,2.4vw,14px);color:#fff5d6;background:linear-gradient(160deg,#a8423f,#6d2434);border:2px solid #e3b866;box-shadow:inset 0 0 0 3px #7d2b38,inset 0 0 0 4px #e3b86688}
-.cmc i u{width:44%;aspect-ratio:1;border:2px solid #e3b866;transform:rotate(45deg);margin-bottom:14%;border-radius:4px;text-decoration:none}
-.cmc span>b{transform:rotateY(180deg);background:var(--kc,#fff);color:var(--kt,#2b3163);border:2px solid var(--kb,#c9ccf5)}
-.cmc span>b small{font-size:clamp(9px,2.3vw,13px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}.cmc span>b strong{font-size:clamp(20px,6vw,38px);line-height:1}
-.k-hh{--kc:#f1e4e6;--kt:#8c3044;--kb:#d1566b}.k-h{--kc:#eceef3;--kt:#4d5370;--kb:#a9aec7}.k-t{--kc:#e4e6fb;--kt:#3d4489;--kb:#8f94e0}.k-th{--kc:#fbefd2;--kt:#7a5210;--kb:#e3b866}.k-tt{--kc:#ffe39a;--kt:#6b3d00;--kb:#d99a1c}
-.cmc.open.k-tt span>b{box-shadow:0 0 22px #f0c98799}
-.cmg.shk .cmc{animation:cmshk .4s ease-in-out infinite}.cmg.shk .cmc:nth-child(even){animation-delay:.1s}
-@keyframes cmshk{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) translateY(-3px)}75%{transform:rotate(3deg) translateY(-3px)}}
-.cmr{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:var(--r-card);background:var(--kc);color:var(--kt);border:1px solid var(--kb);overflow-wrap:anywhere}.cmr>b{font-size:20px}
-.cmr.new{animation:cmin .5s .7s both}@keyframes cmin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+:root{--cm-rose:oklch(0.72 0.09 15);--cm-amber:oklch(0.78 0.1 80)}
+#pg-chua{--cm-gold:color-mix(in srgb,var(--plum) 35%,var(--ink));--cm-paper:color-mix(in srgb,var(--lav2) 40%,var(--card));--cm-edge:color-mix(in srgb,var(--plum) 25%,var(--line))}
+#pg-chua .cm-intro{max-width:760px;line-height:1.7}
+#pg-chua .cmw{position:relative;background:linear-gradient(145deg,var(--card),var(--cm-paper));border:1px solid var(--cm-edge);border-radius:var(--r-panel);padding:clamp(16px,3vw,30px);display:grid;gap:20px;max-width:760px;min-width:0}
+#pg-chua .cm-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px}
+#pg-chua .cm-heading small{display:block;color:var(--soft);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+#pg-chua .cm-heading b{font-size:21px;font-weight:600;color:var(--ink)}
+#pg-chua .cm-fee{flex:none;border:1px solid var(--cm-edge);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--cm-gold);background:var(--card);white-space:nowrap}
+#pg-chua .cmo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-width:0}
+#pg-chua .cmo>b{font-size:18px;overflow-wrap:anywhere;min-width:0;line-height:1.35}
+#pg-chua .cmo select{width:100%;min-width:0;min-height:44px;border-radius:var(--r-ctl);border:1px solid var(--line);padding:0 10px;background:var(--card);color:var(--ink);font:inherit}
+#pg-chua .cmp{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.cmp small{font-size:12px;color:var(--soft)}.cmp b{font-size:24px;font-variant-numeric:tabular-nums;color:var(--plum)}
+#pg-chua .cms{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;color:var(--soft);font-size:14px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+#pg-chua .cms b{color:var(--ink);font-variant-numeric:tabular-nums}
+#pg-chua .cmg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.4vw,16px);padding:4px 0}
+#pg-chua .cmc{perspective:700px;aspect-ratio:3/4.6;border:0;background:none;padding:0;margin:0;cursor:pointer;min-width:0;color:inherit;font:inherit;transition:transform .2s,opacity .3s;touch-action:manipulation;border-radius:var(--r-ctl)}
+#pg-chua .cmc:disabled{cursor:default}#pg-chua .cmc.off{opacity:.5}
+#pg-chua .cmc:focus-visible{outline:2px solid var(--plum);outline-offset:5px}
+#pg-chua .cmc>span{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.7,.3,1)}
+#pg-chua .cmc.open>span{transform:rotateY(180deg)}
+#pg-chua .cmc i,#pg-chua .cmc span>b{position:absolute;inset:0;backface-visibility:hidden;border-radius:var(--r-ctl);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:8px;overflow:hidden}
+#pg-chua .cmc i{font-style:normal;font-weight:600;font-size:14px;color:var(--cm-gold);background:linear-gradient(160deg,var(--card),var(--lav2));border:1px solid var(--cm-edge);box-shadow:0 4px 12px color-mix(in srgb,var(--plum) 6%,transparent)}
+#pg-chua .cmc i:before{content:"";position:absolute;inset:6px;border:1px solid var(--cm-edge);border-radius:calc(var(--r-ctl) - 4px);pointer-events:none}
+#pg-chua .cmc i u{display:grid;place-items:center;width:42%;aspect-ratio:1;border:1px solid var(--cm-edge);transform:rotate(45deg);margin-bottom:8%;border-radius:5px;text-decoration:none;background:color-mix(in srgb,var(--plum) 6%,var(--card))}
+#pg-chua .cmc i u:after{content:"✦";transform:rotate(-45deg);font-size:clamp(18px,2.4vw,28px);font-weight:400}
+#pg-chua .cmc i small{font-size:10px;letter-spacing:.12em;color:var(--soft)}
+#pg-chua .cmc span>b{transform:rotateY(180deg);background:var(--kc,var(--card));color:var(--kt,var(--ink));border:1px solid var(--kb,var(--line));box-shadow:inset 0 0 0 5px var(--kc),inset 0 0 0 6px var(--kb)}
+#pg-chua .cmc span>b small{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}#pg-chua .cmc span>b strong{font-size:clamp(25px,3vw,36px);font-weight:600;line-height:1.1}
+.k-hh{--kc:color-mix(in srgb,var(--cm-rose) 22%,var(--card));--kt:var(--ink);--kb:color-mix(in srgb,var(--cm-rose) 55%,var(--line))}.k-h{--kc:var(--card);--kt:var(--soft);--kb:var(--line)}.k-t{--kc:var(--lav2);--kt:var(--ink);--kb:color-mix(in srgb,var(--plum) 35%,var(--line))}.k-th{--kc:color-mix(in srgb,var(--cm-amber) 18%,var(--card));--kt:var(--ink);--kb:color-mix(in srgb,var(--cm-amber) 55%,var(--line))}.k-tt{--kc:color-mix(in srgb,var(--cm-amber) 32%,var(--card));--kt:var(--ink);--kb:var(--cm-amber)}
+#pg-chua .cmg.shk .cmc{animation:cmshk .8s ease-in-out infinite}#pg-chua .cmg.shk .cmc:nth-child(even){animation-delay:.1s}
+@keyframes cmshk{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#pg-chua .cmr{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:var(--r-card);background:var(--kc);color:var(--kt);border:1px solid var(--kb);overflow-wrap:anywhere;line-height:1.6}
+#pg-chua .cmr>b{font-size:23px;font-weight:600}#pg-chua .cmr>small{font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+#pg-chua .cmr.new{animation:cmin .35s .5s both}@keyframes cmin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .cmk{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;max-width:760px}
-.cmk span{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-ctl);background:var(--kc,var(--card));color:var(--kt,var(--ink));border:1px solid var(--kb,var(--line));min-width:0}.cmk em{font-style:normal;font-weight:700}.cmk small{opacity:.8;font-size:12px}
+.cmk span{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--r-ctl);background:var(--kc,var(--card));color:var(--kt,var(--ink));border:1px solid var(--kb,var(--line));min-width:0;overflow-wrap:anywhere}.cmk em{font-style:normal;font-weight:700}.cmk small{color:var(--soft);font-size:12px}
+#pg-chua .cmk{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}#pg-chua .cmk span{background:var(--card);border-top:3px solid var(--kb);padding:12px 10px}#pg-chua .cmk b{font-size:14px;font-weight:600}#pg-chua .cmk em{font-size:17px;font-weight:600}#pg-chua .cmk small{font-size:12px}
+@media(hover:hover){#pg-chua .cmc:not(:disabled):hover{transform:translateY(-4px)}}
+@media(max-width:560px){#pg-chua .cmw{gap:16px}#pg-chua .cm-heading{gap:8px}#pg-chua .cm-heading b{font-size:19px}#pg-chua .cm-fee{padding:5px 9px;font-size:12px}#pg-chua .cmg{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;max-width:360px;width:100%;justify-self:center}#pg-chua .cmc{grid-column:span 2;aspect-ratio:3/4}#pg-chua .cmc:nth-child(4){grid-column:2/span 2}#pg-chua .cmc:nth-child(5){grid-column:4/span 2}#pg-chua .cmk{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pg-chua .cmk span:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}#pg-chua .cmk span:last-child small{grid-column:1/-1}#pg-chua .cmr{padding:14px}#pg-chua .cmr>b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){#pg-chua .cmc,#pg-chua .cmc>span{transition:none}#pg-chua .cmg.shk .cmc,#pg-chua .cmr.new{animation:none}}
 .cml{display:grid;gap:8px;max-width:760px}
 .cmx{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.3fr) auto;gap:6px 12px;align-items:center;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-ctl);min-width:0}.cmx[hidden]{display:none}
 .cmx span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.cmx small{color:var(--soft);font-size:12px}.cmx em{font-style:normal;font-weight:700;font-size:14px}.cmb{align-items:flex-end;text-align:right}.cmb b{font-size:18px}
@@ -1196,9 +1212,9 @@ function rChua(){const u=me(),el=$('#pg-chua section'),mine=u?DB.ocs.filter(o=>o
  else if(left)st=`<span class="st pending">Đã cầu may</span><span>Lượt mới sau <b id="cm-cd">${cmT(left)}</b></span>`;
  else if((o.pts||0)<CMC)st=`<span class="st rejected">Chưa đủ điểm</span><span>OC cần ít nhất ${CMC} điểm để cầu may.</span>`;
  else st=`<span class="st approved">Còn 1 lượt</span><span>Chọn một thẻ bên dưới để mở quẻ.</span>`;
- const cards=[0,1,2,3,4].map(i=>{const op=r&&r.i===i,k=op&&CMK[r.row.k];return`<button type="button" class="cmc${op?' hit k-'+r.row.k+(r.fresh?'':' open'):''}${r&&!op?' off':''}" data-a="cmgo" data-i="${i}"${ok?'':' disabled'} aria-label="${op?'Quẻ '+k[0]+', '+sg(k[1])+' điểm':'Mở thẻ số '+(i+1)}"><span><i><u></u>Quẻ</i><b>${op?`<small>${k[0]}</small><strong>${sg(k[1])}</strong><small>điểm</small>`:''}</b></span></button>`}).join('');
- const res=r?`<div class="cmr k-${r.row.k}${r.fresh?' new':''}" role="status"><b>Quẻ ${CMK[r.row.k][0]}</b><span>−${r.row.cost} phí cầu may · ${sg(r.row.win)} điểm quẻ · ${esc(r.row.n)} còn <b>${r.row.total}</b> điểm</span></div>`:'';
- el.innerHTML=`<h2>Chùa Giải vận</h2><p class="nvi">Mỗi OC có <b>1 lượt cầu may</b>, lượt mới mở lại sau đủ 24 tiếng kể từ lần cầu gần nhất. Mỗi lượt tốn <b>${CMC} điểm</b>, quẻ mở ra sẽ cộng hoặc trừ điểm thẳng vào Bảng xếp hạng.</p><div class="cmw">${o?`<div class="cmo">${mine.length>1?`<select id="cm-oc" aria-label="Chọn OC cầu may">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===o.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:`<b>${esc(o.name)}</b>`}<span class="cmp"><small>Điểm hiện có</small><b>${o.pts||0}</b></span></div>`:''}<div class="cms">${st}</div><div class="cmg${CMB?' shk':''}">${cards}</div>${res}</div><h3 style="margin:26px 0 10px">Các quẻ</h3><div class="cmk">${Object.entries(CMK).map(([k,v])=>`<span class="k-${k}"><b>${v[0]}</b><em>${sg(v[1])} điểm</em><small>${v[2]}%</small></span>`).join('')}</div>${u?'<p class="nvi" style="margin-top:16px">Xem các lần trừ và cộng điểm ở mục <a href="#taikhoan">Tài khoản → Lịch sử cầu may</a>.</p>':''}`;
+ const cards=[0,1,2,3,4].map(i=>{const op=r&&r.i===i,k=op&&CMK[r.row.k];return`<button type="button" class="cmc${op?' hit k-'+r.row.k+(r.fresh?'':' open'):''}${r&&!op?' off':''}" data-a="cmgo" data-i="${i}"${ok?'':' disabled'} aria-label="${op?'Quẻ '+k[0]+', '+sg(k[1])+' điểm':'Mở thẻ số '+(i+1)}"><span><i><u aria-hidden="true"></u>Quẻ<small>0${i+1}</small></i><b>${op?`<small>${k[0]}</small><strong>${sg(k[1])}</strong><small>điểm</small>`:''}</b></span></button>`}).join('');
+ const res=r?`<div class="cmr k-${r.row.k}${r.fresh?' new':''}" role="status"><small>Kết quả cầu may</small><b>Quẻ ${CMK[r.row.k][0]}</b><span>−${r.row.cost} phí cầu may · ${sg(r.row.win)} điểm quẻ · ${esc(r.row.n)} còn <b>${r.row.total}</b> điểm</span></div>`:'';
+ el.innerHTML=`<h2>Chùa Giải vận</h2><p class="nvi cm-intro">Mỗi OC có <b>1 lượt cầu may</b>, lượt mới mở lại sau đủ 24 tiếng kể từ lần cầu gần nhất. Mỗi lượt tốn <b>${CMC} điểm</b>, quẻ mở ra sẽ cộng hoặc trừ điểm thẳng vào Bảng xếp hạng.</p><div class="cmw"><div class="cm-heading"><div><small>Một chút an yên</small><b>Chọn quẻ cầu may</b></div><span class="cm-fee">${CMC} điểm / lượt</span></div>${o?`<div class="cmo">${mine.length>1?`<select id="cm-oc" aria-label="Chọn OC cầu may">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===o.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:`<b>${esc(o.name)}</b>`}<span class="cmp"><small>Điểm hiện có</small><b>${o.pts||0}</b></span></div>`:''}<div class="cms">${st}</div><div class="cmg${CMB?' shk':''}">${cards}</div>${res}</div><h3 style="margin:26px 0 10px">Các quẻ</h3><div class="cmk">${Object.entries(CMK).map(([k,v])=>`<span class="k-${k}"><b>${v[0]}</b><em>${sg(v[1])} điểm</em><small>Tỉ lệ ${v[2]}%</small></span>`).join('')}</div>${u?'<p class="nvi" style="margin-top:16px">Xem các lần trừ và cộng điểm ở mục <a href="#taikhoan">Tài khoản → Lịch sử cầu may</a>.</p>':''}`;
  if(r&&r.fresh){r.fresh=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=$('#pg-chua .cmc.hit');c&&c.classList.add('open')}))}}
 async function cmGo(b){if(CMB||!CMO)return;CMB=1;const i=+b.dataset.i||0,oc=CMO;$('#pg-chua .cmg')?.classList.add('shk');$$('#pg-chua .cmc').forEach(c=>c.disabled=true);await NTS.flush();
  const [r]=await Promise.all([NTS.post({action:'luck',oc}),new Promise(z=>setTimeout(z,800))]);CMB=0;
