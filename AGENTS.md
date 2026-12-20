@@ -31,7 +31,7 @@ use the editor.
 - The site content lives as a self-contained HTML file in public/site.html, shown full-screen by the / route; edit that file to change content.
 - Shared site data is one JSON document in public.site_state (id=1), read/written only by /api/site (src/routes/api/site.ts) with the service client; why: the static app was built around a single DB object.
 - Saves send only what changed (NTS diff vs. last server snapshot); src/lib/site.server.ts applyDiff checks each change against the caller's role and admin permissions (PERMS) and rejects the whole save if any part is not allowed; why: the client is untrusted.
-- Writes go through mutate() (optimistic updated_at check + retry) so concurrent saves never overwrite each other.
+- Writes go through mutate() (updated_at check + retry) so concurrent saves never clash.
 - The audit log is server-written and returned only to the super account.
 - public/site.html talks to the server only through the window.NTS bridge script; keep new persistence going through NTS.save/NTS.post.
 - Keep shared spacing and content-width settings in the final CSS layout tokens in public/site.html, with OC detail overrides scoped to #pg-wall; why: compact layouts should stay consistent without changing map or permission behavior.
