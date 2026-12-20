@@ -41,7 +41,7 @@ use the editor.
 - public/site.html reaches the server through NT_API (empty on Lovable hosts, the published Lovable URL elsewhere) and NT_IN/NT_OUT rewrite /api/img links; /api/site and /api/img send CORS headers with no credentials; why: the copy on Vercel has no backend key, so it uses the Lovable-published API.
 - Subject-teacher OCs use classId 'NS' with slot 'gv:<subject>|<username>' (plus a mon field); lab() derives the label from the slot; why: unlimited teachers per subject while the server's one-OC-per-slot clash check stays unchanged.
 - The page backdrop in public/site.html is one fixed body:before layer; never put `background-attachment: fixed`, large `filter: blur()` or scroll-time `backdrop-filter` on always-visible elements; why: they are repainted on every scroll frame and made phones stutter.
-- An OC's script (`bio`, labelled "Kịch bản") is editable by its owner only while the OC is not approved; applyDiff rejects the change afterwards and only admins with the content permission may still edit it; why: an approved script is the version the admins signed off.
+- An OC's script (`bio`, "Kịch bản") is owner-editable only until approval; afterwards applyDiff rejects it except for content admins; why: admins signed off that version.
 - Quests live in `nv` and change only through the `quest` action of /api/site (applyQuest), never through NTS.save diffs; why: claiming a slot must be atomic and server-checked.
 - Below 1025px the menu in public/site.html is collapsed behind the #mt button (`.sin.open` shows it as a grid); why: 13 tabs no longer fit a scroll row.
 
