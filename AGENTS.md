@@ -32,7 +32,7 @@ use the editor.
 - Shared site data is one JSON document in public.site_state (id=1), read/written only by /api/site (src/routes/api/site.ts) with the service client; why: the static app was built around a single DB object.
 - Saves send only what changed (NTS diff vs. last server snapshot); src/lib/site.server.ts applyDiff checks each change against the caller's role and admin permissions (PERMS) and rejects the whole save if any part is not allowed; why: the client is untrusted.
 - Writes go through mutate() (optimistic updated_at check + retry) so concurrent saves never overwrite each other.
-- The admin edit history (audit) is written only by the server and returned only to the super account.
+- The audit log is server-written and returned only to the super account.
 - public/site.html talks to the server only through the window.NTS bridge script; keep new persistence going through NTS.save/NTS.post.
 - Keep shared spacing and content-width settings in the final CSS layout tokens in public/site.html, with OC detail overrides scoped to #pg-wall; why: compact layouts should stay consistent without changing map or permission behavior.
 - Card corner sizes come from the --r-panel / --r-card / --r-ctl tokens in the final CSS block of public/site.html; why: one radius scale keeps every tab visually consistent.
@@ -51,4 +51,4 @@ use the editor.
 - Deleting an account (players: `nguoi` permission, admins: super only) cascades on the server in applyDiff: its OCs go with it, and tidy() clears class offices and unfinished quest claims of any OC that is gone or no longer approved; why: the caller must not need the OC/class permissions for the clean-up, and stale references must never survive.
 - The OC wall tints its outer frame and both cards from the OC's `theme` via `--wac` on `#pg-wall section.wtint`; `imgTone()` sets `theme` from the cover (or avatar when no cover) on upload and the picker can override it; why: one stored colour keeps auto-sync and manual edits from conflicting.
 - Custom staff roles are append-only entries in `staffRoles`, merged by ID on the server for any authenticated admin; expand them into stable `ns:<id>:<position>` slots alongside NSS, because concurrent additions must not erase roles or invalidate existing OCs.
-- Temple draws go only through the `luck` action of /api/site (applyLuck): the server rolls, changes `pts`, stamps the OC's `cm` and appends the `cm` log, never via NTS.save; why: fee, odds and the 24h wait must not be forgeable.
+- Temple draws go only through the `luck` action of /api/site (applyLuck): the server rolls, changes `pts`, stamps the OC's `cm` and appends the `cm` log, never via NTS.save; why: fee, odds and wait must be unforgeable.
