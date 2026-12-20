@@ -74,6 +74,7 @@ export function sanitize(s: Any, me: Any | null) {
   if (me?.["role"] !== "super") out["audit"] = [];
   // Probabilities come from the server's draw rules, never from shared/client state.
   delete out["luckOdds"];
+  delete out["pointBatches"];
   if (["admin", "super"].includes(me?.["role"]))
     out["luckOdds"] = Object.fromEntries(LUCK.map((x) => [x.k, x.c]));
   // Temple draws: admins read every transaction, a player only their own, guests none.
@@ -155,7 +156,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
 
   // plain sections
   for (const [k, v] of Object.entries(D.keys ?? {})) {
-    if (["users", "ocs", "classes", "audit", "nv", "cm", "luckOdds"].includes(k)) continue; // quests and temple draws change only through their own actions
+    if (["users", "ocs", "classes", "audit", "nv", "cm", "luckOdds", "pointBatches"].includes(k)) continue; // quests and temple draws change only through their own actions
     if (eq(S[k], v)) continue;
     if (k === "staffRoles") {
       if (!adm) throw new Forbidden("Chỉ quản trị viên được thêm chức vụ nhân sự.");
@@ -339,6 +340,51 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
   }
   addAudit(N, U, log);
   return N;
+}
+
+/** Add to every OC atomically from the latest server balances, with a short retry ledger. */
+export function applyBulkPoints(S: Any, Q: { id: string; amount: number; count: number; note: string }, U: Any) {
+  if (!(U["role"] === "super" || (U["role"] === "admin" &&
+      (!Array.isArray(U["perms"]) || U["perms"].includes("diem")))))
+    throw new Forbidden("Bạn không có quyền: Điểm và BXH.");
+  if (!/^[a-f0-9]{24}$/.test(Q.id) || !Number.isInteger(Q.amount) || Q.amount < 1 || Q.amount > 100000 ||
+      typeof Q.note !== "string" || Q.note.length > 80)
+    throw new Conflict("Nhập số điểm nguyên từ 1 đến 100.000.");
+  const batches = (S["pointBatches"] ?? []) as Any[];
+  const prior = batches.find((b) => b["id"] === Q.id && b["by"] === U["u"]);
+  if (prior) {
+    if (prior["amount"] !== Q.amount || prior["note"] !== Q.note) throw new Conflict("Lượt cộng điểm không hợp lệ.");
+    return prior["count"] as number;
+  }
+  const ocs = (S["ocs"] ?? []) as Any[];
+  if (!ocs.length) throw new Conflict("Chưa có OC để cộng điểm.");
+  if (Q.count !== ocs.length) throw new Conflict("Số OC vừa thay đổi. Hãy kiểm tra và xác nhận lại.");
+  const rows = ocs.map((o) => {
+    const before = Number(o["pts"]) || 0, total = before + Q.amount;
+    if (!Number.isSafeInteger(total) || total < 0) throw new Conflict("Điểm hiện tại của OC không hợp lệ.");
+    return { o, total };
+  });
+  const ranks = (list: Any[]) => {
+    const sorted = [...list].sort((a, b) => (Number(b["pts"]) || 0) - (Number(a["pts"]) || 0));
+    let rank = 0, last: number | null = null;
+    return Object.fromEntries(sorted.map((o, i) => {
+      const pts = Number(o["pts"]) || 0;
+      if (pts !== last) { rank = i + 1; last = pts; }
+      return [o["id"], rank];
+    }));
+  };
+  S["prev"] = { oc: ranks(ocs.filter((o) => o["status"] === "approved")), cls: ranks(S["classes"] ?? []) };
+  const t = new Date().toISOString();
+  const logs = rows.map(({ o, total }) => {
+    o["pts"] = total;
+    const owner = ((S["users"] ?? []) as Any[]).find((u) => u["u"] === o["owner"]);
+    if (owner) owner["notifs"] = [{ id: rnd(), t: "Cập nhật điểm", b: `OC “${o["name"]}” +${Q.amount} điểm${Q.note ? ` (${Q.note})` : ""}. Tổng: ${total} điểm.`, d: new Date(t).toLocaleString("vi-VN"), r: 0 }, ...(owner["notifs"] ?? [])].slice(0, 50);
+    return { id: rnd(), t, by: U["u"], kind: "oc", ref: o["id"], name: o["name"], delta: Q.amount, total, note: Q.note, batch: Q.id };
+  });
+  S["plog"] = [...logs, ...(S["plog"] ?? [])].slice(0, 300);
+  S["pointBatches"] = [{ ...Q, by: U["u"] }, ...batches].slice(0, 100);
+  addAudit(S, U, [{ act: "Cộng điểm tất cả OC", d: `+${Q.amount} điểm / OC · ${ocs.length} OC${Q.note ? ` · ${Q.note}` : ""}` }]);
+  return ocs.length;
 }
 
 /** History of admin edits, written only by the server so nobody can skip or fake an entry. */

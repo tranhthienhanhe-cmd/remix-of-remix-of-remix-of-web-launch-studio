@@ -46,6 +46,7 @@ const Body = z.discriminatedUnion("action", [
     ]),
   }),
   z.object({ action: z.literal("luck"), oc: z.string().max(40) }),
+  z.object({ action: z.literal("bulkPoints"), id: z.string().regex(/^[a-f0-9]{24}$/), amount: z.number().int().min(1).max(100000), count: z.number().int().min(1), note: z.string().max(80) }),
   z.object({
     action: z.literal("save"),
     // A save sent while the page is closing (sendBeacon) cannot set headers, so the session token may ride in the body.
@@ -209,6 +210,21 @@ const post = async (request: Request) => {
           throw e;
         }
         return reply(me);
+      }
+      if (b.action === "bulkPoints") {
+        try {
+          const { out: count } = await S.mutate((st) => {
+            const fresh = (st["users"] as any[]).find((x) => x.u === me.u);
+            if (!fresh || fresh.locked) throw new S.Forbidden("Bạn cần đăng nhập lại.");
+            return S.applyBulkPoints(st, b, fresh);
+          });
+          const st = await S.loadState();
+          return Response.json({ ok: true, data: st && S.sanitize(st, me), me: me.u, count });
+        } catch (e) {
+          if (e instanceof S.Conflict) return fail(e.message, 409);
+          if (e instanceof S.Forbidden) return fail(e.message, 403);
+          throw e;
+        }
       }
       if (b.action === "luck") {
         try {

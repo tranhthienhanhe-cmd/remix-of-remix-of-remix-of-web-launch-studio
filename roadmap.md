@@ -43,3 +43,8 @@
 - [x] Thử đăng ký OC, menu, chân trang và nút bản đồ ở 394/768/1280px; 47 bài kiểm tra đạt.
 - [x] Sửa tên dài trong thẻ duyệt OC và thẻ hồ sơ dùng chung.
 - [x] Kiểm tra lại 14 tab công khai, hồ sơ và 11 tab BQT ở 320/394/768/1038/1280px; không còn tràn ngoài vùng cuộn chủ ý.
+
+## Cộng điểm đồng loạt
+- [x] Thêm thao tác xác nhận và kiểm tra quyền Điểm & BXH phía máy chủ.
+- [x] Kiểm tra điểm, lịch sử, chống cộng trùng và giao diện điện thoại/máy tính.
+- [x] Lưu thay đổi.
