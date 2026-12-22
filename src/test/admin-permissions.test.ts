@@ -121,3 +121,48 @@ describe("admin permissions", () => {
     expect(sanitize(s, user(s, "bqt"))["audit"]).toHaveLength(1);
   });
 });
+
+describe("what each visitor's browser receives", () => {
+  const full = () => {
+    const s: any = base();
+    s.ocs = [
+      { id: "o1", owner: "hs", name: "A", classId: "10A1", slot: 1, status: "approved", fbLink: "https://fb.com/hs", note: "ghi chú", rulesAt: "t", bio: "kb" },
+      { id: "o2", owner: "kh", name: "B", classId: "10A1", slot: 2, status: "pending", fbLink: "https://fb.com/kh", bio: "bí mật" },
+      { id: "o3", owner: "kh", name: "C", classId: "10A1", slot: 3, status: "rejected", note: "lý do" },
+    ];
+    s.users.push({ u: "kh", name: "Khác", role: "player", salt: "s", h: "h" });
+    s.plog = [{ id: "p", by: "mod", name: "A", delta: 5, total: 5 }];
+    s.nv = [{ id: "q", by: "mod", byn: "Mod", t: "NV", tk: [{ u: "hs", oc: "o1", n: "A", st: "doing" }] }];
+    return s;
+  };
+  it("a guest gets no account list, login names, contact links or rejected applications", () => {
+    const out = sanitize(full(), null), txt = JSON.stringify(out);
+    expect(out["users"]).toEqual([]);
+    expect(out["ocs"].map((o: any) => o.id)).toEqual(["o1", "o2"]);
+    expect(out["ocs"][1]).toEqual({ id: "o2", name: "B", classId: "10A1", slot: 2, status: "pending" });
+    for (const secret of ["owner", "fb.com", "ghi chú", "lý do", "bí mật", '"by"', '"u":', '"salt"', '"h":'])
+      expect(txt).not.toContain(secret);
+  });
+  it("a player gets only their own account and the private fields of their own OC", () => {
+    const out = sanitize(full(), user(full(), "hs"));
+    expect(out["users"].map((u: any) => u.u)).toEqual(["hs"]);
+    expect(out["ocs"][0]).toMatchObject({ owner: "hs", fbLink: "https://fb.com/hs" });
+    expect(out["ocs"][1]).not.toHaveProperty("owner");
+    expect(out["nv"][0].tk[0].u).toBe("hs");
+    expect(JSON.stringify(sanitize(full(), user(full(), "kh"))["nv"])).not.toContain('"u"');
+  });
+  it("an admin still gets everything except password data", () => {
+    const out = sanitize(full(), user(full(), "mod"));
+    expect(out["users"]).toHaveLength(4);
+    expect(out["ocs"]).toHaveLength(3);
+    expect(JSON.stringify(out)).not.toContain('"salt"');
+  });
+  it("a new application notifies the reviewers on the server, and a player cannot write to other accounts", () => {
+    const s = full();
+    const n = applyDiff(s, { ocs: { up: [{ id: "o9", owner: "hs", name: "Mới", classId: "10A1", slot: 9 }] } }, user(s, "hs"));
+    expect(user(n, "bqt").notifs[0].t).toBe("Có hồ sơ OC mới");
+    expect(user(n, "mod").notifs ?? []).toHaveLength(0);
+    const m = applyDiff(s, { users: { up: [{ u: "kh", notifs: [{ id: "x", t: "giả" }] }] } }, user(s, "hs"));
+    expect(user(m, "kh").notifs ?? []).toHaveLength(0);
+  });
+});

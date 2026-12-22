@@ -1281,7 +1281,7 @@ nvtake(b){const s=b.parentElement.querySelector('.nv-oc');nvDo({op:'take',id:b.d
   if(taken(C.id,s))return toast('Vị trí vừa có người chọn, hãy thử lại');
   DB.ocs.push({id:'o'+rnd().slice(0,8),owner:u.u,name:n,gender:'',age:a,classId:C.id,slot:s,role:lab(s,1),...(GV?{mon}:{}),intro:val('r-i').slice(0,1500),bio,fbName:'',fbLink:fl,quote:'',rel:val('r-rel').trim().slice(0,60),avatar:RAV,cover:'',theme:RAV&&RTH||TH[0],posts:[],status:'pending',rulesAt:new Date().toISOString()});u.rules=new Date().toISOString();try{localStorage.setItem('nt_rules_ok','1')}catch(e){}
   nt(u.u,'Đã nhận hồ sơ OC','Hồ sơ OC “'+n+'” ('+(NSM?'vị trí '+lab(s):'lớp '+C.name)+') đã được gửi và đang chờ Ban Quản Trị duyệt. Kết quả sẽ được báo tại đây.');
-  DB.users.filter(x=>x.role==='super'||(x.role==='admin'&&(!x.perms||x.perms.includes('duyet')))).forEach(x=>nt(x.u,'Có hồ sơ OC mới','“'+n+'” đăng ký '+(NSM?'vị trí nhân sự '+lab(s):'lớp '+C.id)+' từ tài khoản '+u.u+'.'));
+
   SEL=null;NSEL=null;RAV='';DR={};save();menu();toast('Đã gửi hồ sơ, bạn đã được đăng nhập');rDangky();regNote()},
  huy(b){const o=DB.ocs.find(x=>x.id===b.dataset.id&&x.owner===me()?.u);if(!o)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Bấm lần nữa để xác nhận';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent=b.dataset.l}},4000);return}DB.ocs=DB.ocs.filter(x=>x.id!==o.id);re();toast('Đã hủy OC. Bạn có thể đăng ký OC mới.')},
  rut(b){DB.ocs=DB.ocs.filter(o=>!(o.id===b.dataset.id&&o.owner===me().u&&o.status==='pending'));re()},

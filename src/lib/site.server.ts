@@ -66,22 +66,43 @@ export async function endSession(token?: string) {
 // What a caller may see: never password hashes, others' notifications, or the admin log for players.
 export function sanitize(s: Any, me: Any | null) {
   const out: Any = { ...s };
-  out["users"] = (s["users"] as Any[]).map((u) => {
+  const staff = ["admin", "super"].includes(me?.["role"]);
+  const mine = (u: unknown) => !!me && u === me["u"];
+  // Password data never leaves the server. Only admins read the account list; everyone else gets their own row.
+  out["users"] = ((s["users"] ?? []) as Any[]).filter((u) => staff || mine(u["u"])).map((u) => {
     const { salt, h, notifs, ...rest } = u;
-    return me && me["u"] === u["u"] ? { ...rest, notifs } : rest;
+    return mine(u["u"]) ? { ...rest, notifs } : rest;
   });
   // Only the top admin ("key tổng") may read the edit history.
   if (me?.["role"] !== "super") out["audit"] = [];
   // Probabilities come from the server's draw rules, never from shared/client state.
   delete out["luckOdds"];
   delete out["pointBatches"];
-  if (["admin", "super"].includes(me?.["role"]))
-    out["luckOdds"] = Object.fromEntries(LUCK.map((x) => [x.k, x.c]));
+  if (staff) out["luckOdds"] = Object.fromEntries(LUCK.map((x) => [x.k, x.c]));
+  if (staff) return out;
   // Temple draws: admins read every transaction, a player only their own, guests none.
-  if (!["admin", "super"].includes(me?.["role"]))
-    out["cm"] = ((s["cm"] ?? []) as Any[]).filter((x) => me && x["u"] === me["u"]);
+  out["cm"] = ((s["cm"] ?? []) as Any[]).filter((x) => mine(x["u"]));
+  // Other people's OCs: no login name, contact link or review notes; a waiting application only holds its slot;
+  // a rejected one is not sent at all.
+  out["ocs"] = ((s["ocs"] ?? []) as Any[]).flatMap((o) => {
+    if (mine(o["owner"])) return [o];
+    if (o["status"] === "approved") {
+      const { owner, note, rulesAt, cm, fbLink, fbName, ...rest } = o;
+      return [rest];
+    }
+    if (o["status"] !== "pending") return [];
+    return [Object.fromEntries(PENDING_PUBLIC.filter((k) => k in o).map((k) => [k, o[k]]))];
+  });
+  // Login names of admins and of other players stay out of the score log and the quest board.
+  if (s["pub"]) { const { by, ...pub } = s["pub"] as Any; out["pub"] = pub; }
+  out["plog"] = ((s["plog"] ?? []) as Any[]).map(({ by, batch, ...g }) => g);
+  out["nv"] = ((s["nv"] ?? []) as Any[]).map(({ by, ...m }) => ({
+    ...m,
+    tk: ((m["tk"] ?? []) as Any[]).map((x) => { if (mine(x["u"])) return x; const { u, ...r } = x; return r; }),
+  }));
   return out;
 }
+const PENDING_PUBLIC = ["id", "name", "classId", "slot", "status", "mon", "role"];
 
 function mergeNotifs(server: Any[] = [], client: Any[] = [], self: boolean) {
   const byId = new Map(server.map((n) => [n["id"], { ...n }]));
@@ -222,6 +243,14 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
         const clash = N["ocs"].some((o: Any) => o["classId"] === c["classId"] && o["slot"] === c["slot"] && o["status"] !== "rejected");
         if (clash) throw new Conflict("Vị trí này vừa có người chọn, hãy chọn vị trí khác");
         N["ocs"].push({ ...c, owner: U["u"], status: "pending", pts: 0 });
+        // Reviewers are told here, on the server: a player's page no longer knows who the admins are.
+        if (!adm) {
+          const where = c["classId"] === "NS" ? "vị trí nhân sự" : `lớp ${short(c["classId"])}`;
+          const n = { t: "Có hồ sơ OC mới", b: `“${short(c["name"])}” đăng ký ${where} từ tài khoản ${U["u"]}.`, d: new Date().toLocaleString("vi-VN"), r: 0 };
+          N["users"] = N["users"].map((x: Any) =>
+            x["role"] === "super" || (x["role"] === "admin" && (!Array.isArray(x["perms"]) || x["perms"].includes("duyet")))
+              ? { ...x, notifs: [{ ...n, id: rnd() }, ...(x["notifs"] ?? [])].slice(0, 50) } : x);
+        }
       } else if (need("duyet")) { N["ocs"].push(c); L("Thêm OC", short(c["name"])); }
       continue;
     }
@@ -301,6 +330,7 @@ export function applyDiff(S: Any, D: Diff, U: Any): Any {
       continue;
     }
     const self = s["u"] === U["u"];
+    if (!self && !adm) continue; // a player may only touch their own account
     const o: Any = { ...s, notifs: mergeNotifs(s["notifs"], c["notifs"], self) };
     if (self && typeof c["name"] === "string" && c["name"] !== s["name"]) o["name"] = c["name"].slice(0, 60);
     if (!eq(!!s["locked"], !!c["locked"]) && s["role"] !== "super" && !self) {
